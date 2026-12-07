@@ -90,7 +90,7 @@
 		"axios": "^1.19.0",
 		"electron-sip": "file:../electron-sip",
 		"webitel-sdk": "^26.4.26",
-		"ws": "^8.21.1"
+		"ws": "^8.23.0"
 	},
 	"devDependencies": {
 		"@types/node": "^26.1.2",
