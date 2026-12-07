@@ -1,6 +1,23 @@
 import { CallActions, ConversationState } from 'webitel-sdk';
 
+import { getAllClientConversations } from '../../features/modules/chat/scripts/getClientConversations';
 import WorkspaceStates from '../enums/WorkspaceState.enum.js';
+
+const isTaskAlive = (rootState, { type, task }) => {
+	if (type === WorkspaceStates.CHAT) {
+		const chat = getAllClientConversations(rootState).find(
+			({ conversationId }) => conversationId === task?.conversationId,
+		);
+		if (!chat) return false;
+		// [Claude] WTEL-11094: SDK deletes a destroyed chat by its current id, which may differ
+		// from its store key, so a closed chat can linger — use the SDK's own destroy check
+		return (
+			!chat.closedAt ||
+			!rootState.client.getClientSync().conversationDestroyed(chat)
+		);
+	}
+	return !!rootState.features[type]?.[`${type}List`]?.includes(task);
+};
 
 const state = {
 	stateHistory: [],
@@ -117,10 +134,7 @@ const actions = {
 		}
 
 		while (stateHistory.length) {
-			const { type, task } = stateHistory.at(-1);
-			if (context.rootState.features[type][`${type}List`]?.includes(task)) {
-				break;
-			}
+			if (isTaskAlive(context.rootState, stateHistory.at(-1))) break;
 			stateHistory.pop();
 		}
 		context.commit('SET_STATE_HISTORY', stateHistory);
