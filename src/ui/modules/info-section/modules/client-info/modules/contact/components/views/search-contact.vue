@@ -63,10 +63,12 @@
     <div class="search-contact__actions">
       <wt-button
         color="secondary"
+        wide
         @click="close"
       >{{ t('reusable.back') }}
       </wt-button>
       <wt-button
+        wide
         @click="add"
       >{{ t('reusable.add') }}
       </wt-button>
@@ -321,10 +323,6 @@ onUnmounted(() => {
     display: flex;
     gap: var(--spacing-xs);
     flex: 0 0 auto;
-
-    .wt-button {
-      width: 100%;
-    }
   }
 
   &--sm {
