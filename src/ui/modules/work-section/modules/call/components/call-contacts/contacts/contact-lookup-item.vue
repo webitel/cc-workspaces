@@ -1,5 +1,5 @@
 <template>
-  <lookup-item :class="{ 'contact-lookup-item--no-subtitle': !primaryPhoneNumber }">
+  <lookup-item>
     <template #before>
       <a :href="contactLink(item.etag)" target="_blank">
         <wt-avatar
@@ -119,7 +119,7 @@ function handleCallAction(toggle: () => void) {
   color: var(--text-main-color);
 }
 
-.contact-lookup-item--no-subtitle :deep(.lookup-item-wrapper__main) {
+:deep(.lookup-item-wrapper__main) {
   align-self: center;
 }
 </style>
