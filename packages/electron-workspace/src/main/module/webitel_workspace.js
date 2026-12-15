@@ -1,7 +1,41 @@
 const { app, BrowserWindow, shell } = require('electron');
 const path = require('path');
 const { isAlive } = require('./window_utils');
-const { isExternalUrl } = require('./url_utils');
+const {
+	isExternalUrl,
+	isSameOrigin,
+	isSameOriginSettingsUrl,
+} = require('./url_utils');
+
+const SETTINGS_WINDOW_OPTIONS = {
+	autoHideMenuBar: true,
+	icon: path.join(app.getAppPath(), 'img/app-icon.png'),
+	webPreferences: {
+		nodeIntegration: false,
+		contextIsolation: true,
+		sandbox: true,
+		preload: undefined,
+	},
+};
+
+function restrictToOrigin(child, originUrl) {
+	const openOutside = (url) => {
+		if (isExternalUrl(url)) shell.openExternal(url);
+	};
+
+	child.webContents.setWindowOpenHandler(({ url }) => {
+		openOutside(url);
+		return {
+			action: 'deny',
+		};
+	});
+
+	child.webContents.on('will-navigate', (event, url) => {
+		if (isSameOrigin(url, originUrl)) return;
+		event.preventDefault();
+		openOutside(url);
+	});
+}
 
 class Workspace {
 	window = null;
@@ -36,6 +70,13 @@ class Workspace {
 		});
 
 		this.window.webContents.setWindowOpenHandler(({ url }) => {
+			if (isSameOriginSettingsUrl(url, this.window.webContents.getURL())) {
+				return {
+					action: 'allow',
+					overrideBrowserWindowOptions: SETTINGS_WINDOW_OPTIONS,
+				};
+			}
+
 			if (isExternalUrl(url)) {
 				shell.openExternal(url);
 			} else {
@@ -45,6 +86,10 @@ class Workspace {
 			return {
 				action: 'deny',
 			};
+		});
+
+		this.window.webContents.on('did-create-window', (child) => {
+			restrictToOrigin(child, this.window.webContents.getURL());
 		});
 
 		this.window.loadURL(URL).catch((err) => {
