@@ -118,8 +118,4 @@ function handleCallAction(toggle: () => void) {
 .contact-lookup-item__title {
   color: var(--text-main-color);
 }
-
-:deep(.lookup-item-wrapper__main) {
-  align-self: center;
-}
 </style>
