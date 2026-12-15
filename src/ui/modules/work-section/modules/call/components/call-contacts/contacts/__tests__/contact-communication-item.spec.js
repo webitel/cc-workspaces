@@ -37,4 +37,27 @@ describe('ContactCommunicationItem', () => {
 			.vm.$emit('click');
 		expect(wrapper.emitted().call[0][0]).toEqual(phone);
 	});
+
+	it('passes loading and disabled to the call button', () => {
+		const wrapper = mount(ContactCommunicationItem, {
+			shallow: true,
+			props: {
+				phone: {
+					number: 'vi',
+				},
+				loading: true,
+				disabled: true,
+			},
+			global: {
+				stubs: {
+					WtButton: false,
+				},
+			},
+		});
+		const button = wrapper.findComponent({
+			name: 'WtButton',
+		});
+		expect(button.props('loading')).toBe(true);
+		expect(button.props('disabled')).toBe(true);
+	});
 });

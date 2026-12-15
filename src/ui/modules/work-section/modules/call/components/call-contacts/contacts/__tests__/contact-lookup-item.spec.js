@@ -156,4 +156,70 @@ describe('ContactLookupItem', () => {
 			contactId: 'contact-1',
 		});
 	});
+
+	it('shows loader only on the called phone and disables the other phones', async () => {
+		const item = {
+			name: {},
+			phones: {
+				data: [
+					{
+						id: 'p1',
+						number: '111',
+						primary: true,
+					},
+					{
+						id: 'p2',
+						number: '222',
+					},
+				],
+			},
+			id: 'contact-1',
+		};
+		const wrapper = mount(ContactLookupItem, {
+			shallow: true,
+			props: {
+				item,
+			},
+			global: {
+				stubs: {
+					LookupItem: false,
+					LookupItemWrapper: false,
+					WtButton: false,
+					ContactCommunicationItem: false,
+					WtExpandTransition: false,
+					TransitionExpand: false,
+				},
+				plugins: getMountPlugins(),
+			},
+		});
+
+		wrapper
+			.findComponent({
+				name: 'WtButton',
+			})
+			.vm.$emit('click');
+		await wrapper.vm.$nextTick();
+		const [first] = wrapper.findAllComponents({
+			name: 'ContactCommunicationItem',
+		});
+		first.vm.$emit('call', item.phones.data[0]);
+		await wrapper.setProps({
+			loading: true,
+		});
+
+		const [called, other] = wrapper.findAllComponents({
+			name: 'ContactCommunicationItem',
+		});
+		expect(called.props('loading')).toBe(true);
+		expect(called.props('disabled')).toBe(false);
+		expect(other.props('loading')).toBe(false);
+		expect(other.props('disabled')).toBe(true);
+		expect(
+			wrapper
+				.findComponent({
+					name: 'WtButton',
+				})
+				.props('loading'),
+		).toBe(false);
+	});
 });
