@@ -20,7 +20,9 @@
         icon="call"
         color="success"
         :size="size"
-        :disabled="showDisabled"
+        :loading="loading"
+        :disabled="disabled"
+        rounded
         @click="emit('call', phone)"
       />
     </div>
@@ -30,17 +32,18 @@
 <script setup lang="ts">
 import type { ContactsPhoneNumber } from '@webitel/api-services/gen/models';
 import { ComponentSize } from '@webitel/ui-sdk/enums';
-import { ref, watch } from 'vue';
 
 const props = withDefaults(
 	defineProps<{
 		size?: ComponentSize;
 		phone: ContactsPhoneNumber;
 		loading?: boolean;
+		disabled?: boolean;
 	}>(),
 	{
 		size: ComponentSize.MD,
 		loading: false,
+		disabled: false,
 	},
 );
 
@@ -49,23 +52,6 @@ const emit = defineEmits<{
 		phone: ContactsPhoneNumber,
 	];
 }>();
-
-// sinhronizetion with loader on wt-rounded-action
-// TODO: change disable to loading in task https://webitel.atlassian.net/browse/WTEL-9803
-const showDisabled = ref(false);
-
-watch(
-	() => props.loading,
-	(value) => {
-		if (value) {
-			showDisabled.value = true;
-		} else {
-			setTimeout(() => {
-				showDisabled.value = false;
-			}, 1000);
-		}
-	},
-);
 </script>
 
 <style lang="scss" scoped>
@@ -75,6 +61,7 @@ watch(
   display: grid;
   align-items: center;
   gap: var(--spacing-xs);
+  margin-inline: var(--spacing-xs);
   padding: var(--spacing-xs);
   border: 1px solid transparent;
   border-radius: var(--border-radius);
@@ -82,10 +69,10 @@ watch(
 
   &--size {
     &-sm {
-      grid-template-columns: var(--icon-sm-size) 1fr var(--icon-sm-size);
+      grid-template-columns: var(--icon-sm-size) 1fr auto;
     }
     &-md {
-      grid-template-columns: var(--icon-md-size) 1fr var(--icon-md-size);
+      grid-template-columns: var(--icon-md-size) 1fr auto;
     }
   }
 
