@@ -1,6 +1,7 @@
 import '../../../../../../tests/unit/mocks/broadcastChannelMock';
 
 import { EngineSystemSettingName } from '@webitel/api-services/gen/models';
+import eventBus from '@webitel/ui-sdk/scripts/eventBus.js';
 import { ChatActions } from 'webitel-sdk';
 
 import callNotificationsModule from '../../call/store/call.js';
@@ -83,6 +84,32 @@ describe('features/notifications store: actions', () => {
 		expect(context.dispatch.mock.calls[0][0]).not.toContain(
 			'SEND_NOTIFICATION',
 		);
+	});
+
+	it('HANDLE_CHAT_EVENT chat ended push opens the closed chat on click', () => {
+		const emitSpy = vi.spyOn(eventBus, '$emit');
+		chatNotificationsModule.actions.HANDLE_CHAT_EVENT(context, {
+			action: ChatActions.Close,
+			chat: {
+				...chat,
+				conversationId: 'conv-1',
+			},
+		});
+		const [, notification] = emitSpy.mock.calls.find(
+			([event]) => event === 'notification',
+		);
+		context.dispatch.mockClear();
+
+		notification.onClick();
+
+		expect(context.dispatch).toHaveBeenCalledWith(
+			'features/chat/OPEN_CHAT_BY_CONVERSATION_ID',
+			'conv-1',
+			{
+				root: true,
+			},
+		);
+		emitSpy.mockRestore();
 	});
 
 	it('HANDLE_CALL_START action sets localStorage wtIsPlaying', async () => {
