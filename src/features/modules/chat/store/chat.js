@@ -8,6 +8,7 @@ import active from '../modules/active/store/active';
 import closed from '../modules/closed/store/closed';
 import manual from '../modules/manual/store/manual';
 import postProcessing from '../modules/post-processing/store/post-processing';
+import { getAllClientConversations } from '../scripts/getClientConversations';
 import chatHistory from './chat-history';
 import chatMedia from './chat-media';
 import clientHandlers from './client-handlers';
@@ -152,6 +153,28 @@ const actions = {
 		} else {
 			await context.dispatch('SET_WORKSPACE', chat);
 		}
+	},
+
+	OPEN_CHAT_BY_CONVERSATION_ID: async (context, conversationId) => {
+		const unprocessedChat =
+			context.rootState.features.chat.closed.unprocessed.chatsList.find(
+				(chat) => chat.id === conversationId,
+			);
+		if (unprocessedChat) {
+			await context.dispatch(
+				'features/chat/closed/OPEN_CLOSED_CHAT',
+				unprocessedChat,
+				{
+					root: true,
+				},
+			);
+			return;
+		}
+
+		const clientChat = getAllClientConversations(context.rootState).find(
+			(chat) => chat.conversationId === conversationId,
+		);
+		if (clientChat) await context.dispatch('OPEN_CHAT', clientChat);
 	},
 
 	SET_WORKSPACE: (context, chat) =>
