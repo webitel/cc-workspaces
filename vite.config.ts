@@ -1,3 +1,4 @@
+// temporary: verifies the coverage report from reusable-workflows@v2 (do not merge)
 import basicSsl from '@vitejs/plugin-basic-ssl';
 import vue from '@vitejs/plugin-vue';
 import { defineConfig, loadEnv } from 'vite';
