@@ -8,19 +8,23 @@
     </template>
     <template #form>
       <!--      pass size prop only to form file component -->
-      <component
-        :is="processingComponent[el.view.component] || el.view.component"
+      <template
         v-for="(el, key) of formBody"
         :key="el.id+key.toString()"
-        v-model="el.value"
-        :label-props="{ hint: el.view.hint }"
-        :attempt-id="task.attempt.id"
-        :component-id="el.id"
-        :size="el.view.component === 'form-file' ? size : null"
-        v-bind="el.view"
-        @input="change({el, value: $event})"
-        @call-table-action="sendTableAction"
-      />
+      >
+        <component
+          :is="processingComponent[el.view.component] || el.view.component"
+          v-if="isFieldShown(formBody, el)"
+          v-model="el.value"
+          :label-props="{ hint: el.view.hint }"
+          :attempt-id="task.attempt.id"
+          :component-id="el.id"
+          :size="el.view.component === 'form-file' ? size : null"
+          v-bind="el.view"
+          @input="change({el, value: $event})"
+          @call-table-action="sendTableAction"
+        />
+      </template>
     </template>
     <template #actions>
       <wt-button
@@ -47,6 +51,11 @@ import { useHotkeys } from '../../../../../../../hotkeys/useHotkeys';
 import { useProcessingAutosave } from '../../../composables/useProcessingAutosave';
 import processingModuleMixin from '../../../mixins/processingModuleMixin';
 import { formattingFormBeforeSend } from '../../../script/formattingFormBeforeSend.js';
+import {
+	clearChangedDependents,
+	clearHiddenFields,
+	isFieldShown,
+} from '../../../script/formDependencies';
 import FormCaseStatusSelect from './components/processing-form-case-status-select.vue';
 import FormDatetimepicker from './components/processing-form-datetimepicker.vue';
 import FormFile from './components/processing-form-file/processing-form-file.vue';
@@ -117,6 +126,7 @@ export default {
 		},
 	},
 	methods: {
+		isFieldShown,
 		...mapActions({
 			sendForm(dispatch, payload) {
 				this.autosave.discardPending();
@@ -158,6 +168,13 @@ export default {
 					component.view.initialValue,
 				);
 			});
+
+			clearHiddenFields(this.formBody);
+			this.task.attempt.form.metadata.dependencyKeys = {};
+			clearChangedDependents(
+				this.formBody,
+				this.task.attempt.form.metadata.dependencyKeys,
+			);
 
 			this.task.attempt.form.metadata.isInited = true;
 		},
@@ -221,6 +238,10 @@ export default {
 		},
 		change({ el, value }) {
 			el.value = value;
+			clearChangedDependents(
+				this.formBody,
+				(this.formMetadata.dependencyKeys ??= {}),
+			);
 			nextTick(() => {
 				const fields = formattingFormBeforeSend(this.formBody);
 				// we have to save any changes from formBody in task (for back-end) https://webitel.atlassian.net/browse/WTEL-6153

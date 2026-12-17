@@ -1,5 +1,5 @@
 import { shallowMount } from '@vue/test-utils';
-import { nextTick } from 'vue';
+import { nextTick, reactive } from 'vue';
 import { createStore } from 'vuex';
 import { JobState } from 'webitel-sdk';
 
@@ -39,7 +39,7 @@ describe('TheProcessingForm', () => {
 	let isCall;
 	let sendFormAction;
 
-	const mountForm = (props = {}) =>
+	const mountForm = (props = {}, global = {}) =>
 		shallowMount(TheProcessingForm, {
 			props: {
 				task,
@@ -49,6 +49,7 @@ describe('TheProcessingForm', () => {
 				plugins: [
 					store,
 				],
+				...global,
 			},
 		});
 
@@ -119,6 +120,99 @@ describe('TheProcessingForm', () => {
 		task.attempt.form.body.push(component);
 		mountForm();
 		expect(component.value).toBe(value);
+	});
+
+	describe('dependent selects', () => {
+		const createSelects = ({ topic = '', subtopic = '' } = {}) => [
+			{
+				id: 'Topic',
+				value: topic,
+				view: {
+					component: 'wt-select',
+					options: [
+						{
+							value: 'sales',
+						},
+						{
+							value: 'support',
+						},
+					],
+				},
+			},
+			{
+				id: 'Subtopic_support',
+				value: subtopic,
+				view: {
+					component: 'wt-select',
+					dependsOn: 'Topic',
+					parentValue: 'support',
+				},
+			},
+		];
+
+		const renderedIds = (wrapper) =>
+			wrapper
+				.findAll('[component-id]')
+				.map((node) => node.attributes('component-id'));
+
+		it('renders a child only for its parent option', async () => {
+			task.attempt = reactive(task.attempt);
+			task.attempt.form.body.push(...createSelects());
+			const body = task.attempt.form.body;
+			const wrapper = mountForm(
+				{},
+				{
+					stubs: {
+						ProcessingWrapper: {
+							template: '<div><slot name="form" /></div>',
+						},
+					},
+				},
+			);
+			expect(renderedIds(wrapper)).toEqual([
+				'Topic',
+			]);
+
+			wrapper.vm.change({
+				el: body[0],
+				value: body[0].view.options[1],
+			});
+			await nextTick();
+			expect(renderedIds(wrapper)).toEqual([
+				'Topic',
+				'Subtopic_support',
+			]);
+		});
+
+		it('drops the initial value of a hidden child', () => {
+			const body = createSelects();
+			body[0].view.initialValue = 'sales';
+			body[1].view.initialValue = 'sub1';
+			task.attempt.form.body.push(...body);
+			mountForm();
+			expect(body[1].value).toBe('');
+		});
+
+		it('autosaves an empty child after the parent changes', async () => {
+			const body = createSelects({
+				topic: 'support',
+				subtopic: 'sub1',
+			});
+			task.attempt.form.body.push(...body);
+			const wrapper = mountForm();
+
+			wrapper.vm.change({
+				el: body[0],
+				value: 'sales',
+			});
+			await nextTick();
+			vi.advanceTimersByTime(AUTOSAVE_DELAY);
+
+			expect(task.attempt.saveForm).toHaveBeenCalledWith(null, {
+				Topic: 'sales',
+				Subtopic_support: '',
+			});
+		});
 	});
 
 	describe('autosave', () => {
