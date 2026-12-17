@@ -323,6 +323,101 @@ describe('features/chat/closed store', () => {
 
 			expect(result.id).toBe('channel-1');
 		});
+
+		it('keeps post-processing getters of a live conversation', async () => {
+			CatalogAPI.getChatMessagesList.mockResolvedValue({
+				items: [],
+				next: false,
+			});
+
+			const task = {
+				processingTimeoutAt: 1000,
+			};
+			// like the sdk Conversation: post-processing is read through prototype getters
+			const liveChat = Object.create({
+				get allowReporting() {
+					return this._hasReporting;
+				},
+				get attempt() {
+					return this.task;
+				},
+			});
+			liveChat._hasReporting = true;
+			liveChat.task = task;
+			liveChat.conversationId = 'conv-1';
+			liveChat.closedAt = '300';
+
+			const context = createContext({
+				pages: [],
+				chatHistory: {
+					next: false,
+					chatHistoryMessages: [],
+				},
+			});
+
+			const result = await actions.LOAD_CLOSED_CHAT(context, liveChat);
+
+			expect(result.allowReporting).toBe(true);
+			expect(result.attempt).toBe(task);
+			expect(context.dispatch).toHaveBeenCalledWith(
+				'features/chat/SET_WORKSPACE',
+				result,
+				{
+					root: true,
+				},
+			);
+		});
+	});
+
+	describe('LOAD_MORE_CLOSED_CHAT_MESSAGES', () => {
+		it('keeps post-processing getters when older messages are prepended', async () => {
+			CatalogAPI.getChatMessagesList.mockResolvedValue({
+				items: [
+					{
+						id: 'm0',
+						date: '50',
+					},
+				],
+				next: false,
+			});
+
+			const liveChat = Object.create({
+				get allowReporting() {
+					return this._hasReporting;
+				},
+			});
+			liveChat._hasReporting = true;
+			liveChat.conversationId = 'conv-1';
+			Object.defineProperty(liveChat, 'messages', {
+				value: [
+					{
+						id: 'm1',
+						createdAt: '100',
+					},
+				],
+			});
+
+			const context = createContext({
+				pages: [],
+				chatHistory: {
+					next: false,
+					chatHistoryMessages: [],
+				},
+			});
+			context.rootGetters['features/chat/CHAT_ON_WORKSPACE'] = liveChat;
+
+			await actions.LOAD_MORE_CLOSED_CHAT_MESSAGES(context);
+
+			const [, setChat] = context.dispatch.mock.calls.find(
+				([type]) => type === 'features/chat/SET_WORKSPACE',
+			);
+
+			expect(setChat.allowReporting).toBe(true);
+			expect(setChat.messages.map(({ id }) => id)).toEqual([
+				'm0',
+				'm1',
+			]);
+		});
 	});
 
 	describe('LOAD_CLOSED_CHAT_HISTORY', () => {

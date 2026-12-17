@@ -9,6 +9,18 @@ import unprocessed from '../modules/unprocessed/store/unprocessed';
 
 const { t } = i18n.global;
 
+// keep the sdk prototype: id/allowReporting/attempt are getters, a spread drops them [WTEL-10347]
+const withMessages = (chat, messages) =>
+	Object.create(Object.getPrototypeOf(chat), {
+		...Object.getOwnPropertyDescriptors(chat),
+		messages: {
+			value: messages,
+			writable: true,
+			enumerable: true,
+			configurable: true,
+		},
+	});
+
 const state = {
 	isClosedChatLoaded: false,
 	closedChatFirstMessageId: null,
@@ -79,13 +91,7 @@ const actions = {
 				offsetDate: chat.closedAt,
 			});
 
-			// chat.messages is read-only, so clone with messages instead of mutating it
-			chatWithMessages = {
-				...chat,
-				// `id` is a prototype getter on a live conversation, the spread drops it [WTEL-10935]
-				id: chat.id,
-				messages: formatChatMessages(items),
-			};
+			chatWithMessages = withMessages(chat, formatChatMessages(items));
 			context.commit('SET_NEXT', next);
 		} catch (err) {
 			throw applyTransform(err, [
@@ -124,13 +130,10 @@ const actions = {
 			context.commit('SET_NEXT', next);
 			await context.dispatch(
 				'features/chat/SET_WORKSPACE',
-				{
-					...chat,
-					messages: [
-						...olderMessages,
-						...messages,
-					],
-				},
+				withMessages(chat, [
+					...olderMessages,
+					...messages,
+				]),
 				{
 					root: true,
 				},
