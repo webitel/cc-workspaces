@@ -15,4 +15,10 @@ config.global.plugins = [
 	i18n,
 ];
 
-vi.doMock('axios', axiosMock());
+vi.doMock(
+	'axios',
+	// [Claude] api-services imports `isCancel` from axios to pass cancelled requests through
+	axiosMock({
+		isCancel: () => false,
+	}),
+);
