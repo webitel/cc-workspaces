@@ -1,5 +1,5 @@
-import { ServiceCatalogsAPI } from '@webitel/api-services/api';
 import { flushPromises, mount } from '@vue/test-utils';
+import { ServiceCatalogsAPI } from '@webitel/api-services/api';
 
 import ProcessingFormSelectService from '../processing-form-select-service.vue';
 
