@@ -15,8 +15,8 @@
 
       <wt-hint
         v-if="hint"
-      >{{ hint }}
-      </wt-hint>
+        :text="hint"
+      />
       <div class="processing-form-text__actions-wrapper">
         <div class="processing-form-text__copy">
           <wt-copy-action

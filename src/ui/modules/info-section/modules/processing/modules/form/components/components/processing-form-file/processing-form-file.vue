@@ -32,8 +32,10 @@
       <span v-if="fileCounter">
         ({{ fileCounter }} {{ $t('vocabulary.file', filePluralChoice) }})
       </span>
-      <wt-hint v-if="hint">{{ hint }}
-      </wt-hint>
+      <wt-hint
+        v-if="hint"
+        :text="hint"
+      />
       <div class="processing-form-file__actions-wrapper">
         <wt-icon-btn
           v-if="readonly"
