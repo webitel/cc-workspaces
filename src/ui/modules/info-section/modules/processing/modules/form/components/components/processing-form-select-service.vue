@@ -32,6 +32,7 @@
           />
           <wt-tree
             v-else
+            :key="props.attemptId"
             class="form-select-service__tree"
             :model-value="selectedElement"
             :data="catalogData"
@@ -74,6 +75,13 @@ const props = defineProps({
 		type: String,
 		default: ComponentSize.MD,
 	},
+	attemptId: {
+		type: [
+			Number,
+			String,
+		],
+		default: null,
+	},
 });
 
 const emit = defineEmits([
@@ -84,7 +92,11 @@ const { t } = useI18n();
 
 const attrs = useAttrs();
 
-const selectedElement = ref(props.value?.id ?? null);
+const selectedElement = computed(() => {
+	const { value } = props;
+	if (value && typeof value === 'object') return value.id ?? null;
+	return value || null;
+});
 const search = ref('');
 const catalogData = ref([]);
 const loading = ref(false);
@@ -115,7 +127,6 @@ const loadCatalogs = async () => {
 };
 
 const updateForm = (event) => {
-	selectedElement.value = event;
 	emit('input', event);
 };
 
@@ -132,10 +143,10 @@ const catalogDataDefaultName = computed(
 );
 
 const catalogDataNames = ref([]);
-const catalogDataPatch = computed(() =>
-	selectedElement.value
-		? catalogDataNames.value.join(' / ')
-		: catalogDataDefaultName.value,
+const catalogDataPatch = computed(
+	() =>
+		(selectedElement.value && catalogDataNames.value?.join(' / ')) ||
+		catalogDataDefaultName.value,
 );
 
 // Author @Lera24
