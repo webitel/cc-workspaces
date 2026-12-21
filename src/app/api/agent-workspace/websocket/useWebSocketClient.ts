@@ -1,3 +1,4 @@
+import { useUserNotificationsListStore } from '@webitel/ui-sdk/modules/UserNotificationsList';
 import { eventBus } from '@webitel/ui-sdk/scripts';
 import isElectron from 'is-electron';
 import {
@@ -118,6 +119,7 @@ function attachCoreHandlers(cli: Client, generation: number) {
 	cli.on('show_message', (e: unknown) => {
 		if (generation !== clientGenerationCount) return;
 		const event = (e ?? {}) as {
+			id?: string;
 			type?: string;
 			message?: string;
 			timeout?: number;
@@ -127,6 +129,7 @@ function attachCoreHandlers(cli: Client, generation: number) {
 			text: event.message,
 			timeout: event.timeout,
 		});
+		useUserNotificationsListStore().addIncoming(event);
 	});
 
 	cli.on('call_media_metric', (e: RtpMetrics) => {
