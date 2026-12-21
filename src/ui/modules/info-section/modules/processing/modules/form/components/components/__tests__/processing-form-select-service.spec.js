@@ -40,6 +40,18 @@ const WtTreeStub = {
 	template: '<div class="wt-tree-stub" />',
 };
 
+const WtSearchBarStub = {
+	name: 'WtSearchBar',
+	props: [
+		'value',
+	],
+	emits: [
+		'input',
+		'search',
+	],
+	template: '<div />',
+};
+
 const mountField = async (value) => {
 	const wrapper = mount(ProcessingFormSelectService, {
 		props: {
@@ -57,7 +69,7 @@ const mountField = async (value) => {
 				'wt-expansion-panel': {
 					template: '<div><slot name="title" /><slot /></div>',
 				},
-				'wt-search-bar': true,
+				'wt-search-bar': WtSearchBarStub,
 				'wt-loader': true,
 				'wt-icon': true,
 				'wt-icon-btn': true,
@@ -129,6 +141,31 @@ describe('ProcessingFormSelectService', () => {
 
 		expect(wrapper.findComponent(WtTreeStub).vm).not.toBe(firstTree);
 		expect(ServiceCatalogsAPI.getList).toHaveBeenCalledTimes(1);
+	});
+
+	it('clears the search and reloads the full tree for the next attempt', async () => {
+		const wrapper = await mountField('');
+		await wrapper.setProps({
+			attemptId: 1,
+		});
+		const searchBar = () => wrapper.findComponent(WtSearchBarStub);
+		searchBar().vm.$emit('input', 'Sub');
+		searchBar().vm.$emit('search');
+		await flushPromises();
+		expect(searchBar().props('value')).toBe('Sub');
+
+		await wrapper.setProps({
+			attemptId: 2,
+		});
+		await flushPromises();
+
+		expect(searchBar().props('value')).toBe('');
+		expect(ServiceCatalogsAPI.getList).toHaveBeenCalledTimes(3);
+		expect(ServiceCatalogsAPI.getList).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				search: '',
+			}),
+		);
 	});
 
 	it('takes the id from a seeded service record', async () => {

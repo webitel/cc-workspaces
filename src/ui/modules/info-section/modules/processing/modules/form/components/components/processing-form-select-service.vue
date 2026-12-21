@@ -68,7 +68,10 @@ import { useStore } from 'vuex';
 
 const props = defineProps({
 	value: {
-		type: Object,
+		type: [
+			Object,
+			String,
+		],
 		required: true,
 	},
 	size: {
@@ -133,6 +136,15 @@ const updateForm = (event) => {
 onMounted(() => {
 	loadCatalogs();
 });
+
+watch(
+	() => props.attemptId,
+	() => {
+		if (!search.value) return;
+		search.value = '';
+		loadCatalogs();
+	},
+);
 
 const store = useStore();
 
