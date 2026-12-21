@@ -21,6 +21,7 @@
       :quality="connectionQuality"
       show-tooltip
     />
+    <user-notifications-popover />
 
     <wt-app-navigator
       :current-app="currentApp"
@@ -39,6 +40,7 @@
 <script setup>
 import { WtCallMediaMetric } from '@webitel/ui-sdk/components';
 import { WtApplication } from '@webitel/ui-sdk/enums';
+import { UserNotificationsPopover } from '@webitel/ui-sdk/modules/UserNotificationsList';
 import WtDarkModeSwitcher from '@webitel/ui-sdk/src/modules/Appearance/components/wt-dark-mode-switcher.vue';
 import { storeToRefs } from 'pinia';
 import { computed, inject, onMounted } from 'vue';
