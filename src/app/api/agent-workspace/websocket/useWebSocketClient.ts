@@ -1,4 +1,4 @@
-import { useUserNotificationsListStore } from '@webitel/ui-sdk/modules/UserNotificationsList';
+import { useUserNotificationsListStore } from '@webitel/ui-sdk/modules/UserNotifications';
 import { eventBus } from '@webitel/ui-sdk/scripts';
 import isElectron from 'is-electron';
 import {
