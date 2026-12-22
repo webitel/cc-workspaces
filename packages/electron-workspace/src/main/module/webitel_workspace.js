@@ -5,9 +5,9 @@ const {
 	isExternalUrl,
 	isSameOrigin,
 	isSameOriginSettingsUrl,
-	originOf,
 } = require('./url_utils');
 const { guardMainFrameNavigation } = require('./navigation_guard');
+const SsoWindow = require('./sso_window');
 
 const SETTINGS_WINDOW_OPTIONS = {
 	autoHideMenuBar: true,
@@ -41,7 +41,10 @@ function restrictToOrigin(child, originUrl) {
 
 class Workspace {
 	window = null;
-	allowedOrigin = null;
+	navigationGuard = null;
+	ssoWindow = new SsoWindow(BrowserWindow, {
+		icon: path.join(app.getAppPath(), 'img/app-icon.png'),
+	});
 
 	createWindow(URL) {
 		if (isAlive(this.window)) return;
@@ -95,35 +98,58 @@ class Workspace {
 			restrictToOrigin(child, this.window.webContents.getURL());
 		});
 
-		guardMainFrameNavigation(this.window.webContents, () => this.allowedOrigin);
-
-		this.allowedOrigin = originOf(URL);
-
-		this.window.loadURL(URL).catch((err) => {
-			// window may be destroyed/replaced while the URL was loading
-			if (!isAlive(this.window)) return;
-			const devUrl = process.env.ELECTRON_RENDERER_URL;
-			if (devUrl) {
-				this.window.loadURL(`${devUrl}/windows/err-message/index.html`);
-			} else {
-				this.window.loadFile(
-					path.join(__dirname, '../renderer/windows/err-message/index.html'),
-				);
-			}
+		this.navigationGuard = guardMainFrameNavigation(this.window.webContents, {
+			onSsoStart: (url) => this.openSso(url),
 		});
+
+		this.window.webContents.on('did-navigate', () => this.ssoWindow.close());
+
+		this.loadServer(URL).catch(() => this.showLoadError());
 
 		this.window.on('close', (event) => {
 			// close if windows sleep
 			if (!isAlive(this.window)) return;
 			if (!this.window.doDestroy) {
+				this.ssoWindow.close();
 				this.window.hide();
 				event.preventDefault();
 			}
 		});
 
 		this.window.on('closed', () => {
+			this.ssoWindow.close();
 			this.window = null;
 		});
+	}
+
+	loadServer(url) {
+		this.ssoWindow.close();
+		return this.navigationGuard.loadServer(url);
+	}
+
+	openSso(startUrl) {
+		this.ssoWindow.open(startUrl, {
+			parent: this.window,
+			onComplete: (url) => {
+				if (!isAlive(this.window)) return;
+				this.window.loadURL(url).catch((err) => {
+					if (err.code !== 'ERR_ABORTED') this.showLoadError();
+				});
+			},
+		});
+	}
+
+	showLoadError() {
+		// window may be destroyed/replaced while the URL was loading
+		if (!isAlive(this.window)) return;
+		const devUrl = process.env.ELECTRON_RENDERER_URL;
+		if (devUrl) {
+			this.window.loadURL(`${devUrl}/windows/err-message/index.html`);
+		} else {
+			this.window.loadFile(
+				path.join(__dirname, '../renderer/windows/err-message/index.html'),
+			);
+		}
 	}
 
 	changeSIP(value) {
@@ -148,9 +174,7 @@ class Workspace {
 
 	updateWindow(ob) {
 		if (!isAlive(this.window)) return;
-		this.allowedOrigin = originOf(ob.URL);
-		this.window
-			.loadURL(ob.URL)
+		this.loadServer(ob.URL)
 			.then(() => {
 				app.relaunch({
 					args: process.argv.slice(1).concat([

@@ -16,15 +16,8 @@ function isExternalUrl(value) {
 	}
 }
 
-// a non-special scheme reports its origin as the string 'null'; two such URLs would compare equal
-function originOf(value) {
-	try {
-		const { origin } = new URL(value);
-
-		return origin === 'null' ? null : origin;
-	} catch {
-		return null;
-	}
+function isWebUrl(value) {
+	return /^https?:/i.test(value);
 }
 
 const SETTINGS_PATH = '/settings';
@@ -54,7 +47,7 @@ function isSameOrigin(value, baseUrl) {
 
 module.exports = {
 	isExternalUrl,
-	originOf,
+	isWebUrl,
 	isSameOriginSettingsUrl,
 	isSameOrigin,
 };
