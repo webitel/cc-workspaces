@@ -7,7 +7,8 @@ const { app, BrowserWindow, dialog, shell } = require('electron'),
 	LoadConfig = require('./module/webitel_load_config'),
 	CallNotification = require('./module/webitel_call_notification'),
 	DisconnectNotification = require('./module/webitel_disconnect_notification'),
-	{ isAlive } = require('./module/window_utils');
+	{ isAlive } = require('./module/window_utils'),
+	{ isInsecureTlsChanged } = require('./module/insecure_tls');
 
 class WebitelWindows {
 	lStorage = new LStorage();
@@ -157,6 +158,17 @@ class WebitelWindows {
 	}
 
 	restartWorkspace(ob) {
+		if (isInsecureTlsChanged(conf, ob) && this._isValidHttpUrl(ob.URL)) {
+			this.config.writeConfig();
+			app.relaunch({
+				args: process.argv.slice(1).concat([
+					'--relaunch',
+				]),
+			});
+			app.exit(0);
+			return;
+		}
+
 		if (isAlive(this.workspace.window)) {
 			this.workspace.window
 				.loadURL(ob.URL)

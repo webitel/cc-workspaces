@@ -130,7 +130,10 @@ app.on('ready', () => {
 
 	if (conf.updateEndpoint && isValidUrl(conf.updateEndpoint)) {
 		autoUpdater.setFeedURL(conf.updateEndpoint);
-		autoUpdater.checkForUpdatesAndNotify().then(startApp);
+		autoUpdater
+			.checkForUpdatesAndNotify()
+			.catch(() => {})
+			.then(startApp);
 	} else {
 		startApp();
 	}
