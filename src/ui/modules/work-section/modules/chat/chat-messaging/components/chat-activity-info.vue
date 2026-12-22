@@ -10,14 +10,10 @@
         <p class="chat-activity-info__title typo-caption">
           {{ content.title }}
         </p>
-        <wt-hint v-if="props.provider">
-          <div class="chat-activity-info-provider">
-            <wt-icon :icon="iconType[props.provider]" />
-            <p class="chat-activity-info-provider__title">
-              {{ props.gateway || props.provider }}
-            </p>
-          </div>
-        </wt-hint>
+        <wt-hint
+          v-if="props.provider"
+          :text="props.gateway || props.provider"
+        />
       </div>
     <wt-divider />
   </div>
@@ -25,7 +21,6 @@
 
 <script setup>
 // component show is chat started or ended
-import iconType from '@webitel/ui-sdk/src/enums/ChatGatewayProvider/ProviderIconType.enum';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -76,14 +71,7 @@ const content = computed(() =>
     gap: var(--spacing-2xs)
   }
 
-  &-provider {
-    display: flex;
-    align-items: center;
-    gap: var(--spacing-xs);
-  }
-
-  &__title,
-  &-provider__title {
+  &__title {
     white-space: nowrap;
   }
 }

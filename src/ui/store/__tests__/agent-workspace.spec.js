@@ -1,4 +1,5 @@
 import { useWebSocketClient } from '../../../app/api/agent-workspace/websocket/useWebSocketClient';
+import { WebSocketConnectionState } from '../../enums/WebSocketConnectionState.enum';
 import WorkspaceStates from '../../enums/WorkspaceState.enum';
 import workspaceModule from '../agent-workspace';
 
@@ -149,6 +150,123 @@ describe('workspace store: actions', () => {
 		context.state.stateHistory = [];
 		workspaceModule.actions.RESET_WORKSPACE_STATE(context);
 		expect(context.commit).toHaveBeenCalledWith('SET_STATE_HISTORY', []);
+	});
+
+	// [Claude] WTEL-11094: a call reset must not drop an open chat from the workspace
+	describe('RESET_WORKSPACE_STATE keeps alive tasks', () => {
+		const chat = {
+			conversationId: 'conv-1',
+		};
+		const endedCall = {
+			id: 'call-1',
+		};
+		const makeContext = ({
+			stateHistory,
+			conversations = [],
+			callList = [],
+		}) => ({
+			state: {
+				stateHistory,
+			},
+			rootState: {
+				client: {
+					state: WebSocketConnectionState.Connected,
+					getClientSync: () => ({
+						allConversations: () => conversations,
+					}),
+				},
+				features: {
+					call: {
+						callList,
+					},
+				},
+			},
+			commit: vi.fn(),
+		});
+
+		it('keeps the open chat on top when it is still in the client store', () => {
+			const chatState = {
+				type: WorkspaceStates.CHAT,
+				task: chat,
+			};
+			const ctx = makeContext({
+				stateHistory: [
+					{
+						type: WorkspaceStates.CALL,
+						task: endedCall,
+					},
+					chatState,
+				],
+				conversations: [
+					chat,
+				],
+			});
+			workspaceModule.actions.RESET_WORKSPACE_STATE(ctx);
+			expect(ctx.commit).toHaveBeenCalledWith('SET_STATE_HISTORY', [
+				{
+					type: WorkspaceStates.CALL,
+					task: endedCall,
+				},
+				chatState,
+			]);
+		});
+
+		it('matches the chat by conversationId, not by reference', () => {
+			const chatState = {
+				type: WorkspaceStates.CHAT,
+				task: chat,
+			};
+			const ctx = makeContext({
+				stateHistory: [
+					chatState,
+				],
+				conversations: [
+					{
+						conversationId: 'conv-1',
+					},
+				],
+			});
+			workspaceModule.actions.RESET_WORKSPACE_STATE(ctx);
+			expect(ctx.commit).toHaveBeenCalledWith('SET_STATE_HISTORY', [
+				chatState,
+			]);
+		});
+
+		it('falls back to the chat below an ended call', () => {
+			const chatState = {
+				type: WorkspaceStates.CHAT,
+				task: chat,
+			};
+			const ctx = makeContext({
+				stateHistory: [
+					chatState,
+					{
+						type: WorkspaceStates.CALL,
+						task: endedCall,
+					},
+				],
+				conversations: [
+					chat,
+				],
+			});
+			workspaceModule.actions.RESET_WORKSPACE_STATE(ctx);
+			expect(ctx.commit).toHaveBeenCalledWith('SET_STATE_HISTORY', [
+				chatState,
+			]);
+		});
+
+		it('drops a chat that is gone from the client store', () => {
+			const ctx = makeContext({
+				stateHistory: [
+					{
+						type: WorkspaceStates.CHAT,
+						task: chat,
+					},
+				],
+			});
+			workspaceModule.actions.RESET_WORKSPACE_STATE(ctx);
+			expect(ctx.commit).toHaveBeenCalledWith('SET_STATE_HISTORY', []);
+		});
 	});
 });
 

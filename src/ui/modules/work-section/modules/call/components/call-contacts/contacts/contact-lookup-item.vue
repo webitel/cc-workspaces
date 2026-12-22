@@ -27,7 +27,7 @@
         variant="outlined"
         :disabled="!phones.length"
         :size="size"
-        :loading="loading"
+        :loading="loading && phones.length <= 1"
         color="success"
         icon="call"
         rounded
@@ -44,7 +44,8 @@
         :key="phone.id"
         :phone="phone"
         :size="size"
-        :loading="loading"
+        :loading="loading && phone.id === callingPhoneId"
+        :disabled="loading && phone.id !== callingPhoneId"
         @call="call(phone)"
       ></contact-communication-item>
     </template>
@@ -58,7 +59,7 @@ import type {
 } from '@webitel/api-services/gen/models';
 import { ComponentSize } from '@webitel/ui-sdk/enums';
 import { storeToRefs } from 'pinia';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useContactStore } from '../../../../../../info-section/modules/client-info/modules/contact/store/contact';
 import LookupItem from '../../../../_shared/components/lookup-item/lookup-item.vue';
 import ContactCommunicationItem from './contact-communication-item.vue';
@@ -94,7 +95,10 @@ const primaryPhoneNumber = computed(
 	() => phones.value.find((phone) => phone.primary === true)?.number,
 );
 
+const callingPhoneId = ref<string>();
+
 function call(phone?: ContactsPhoneNumber) {
+	callingPhoneId.value = phone?.id;
 	emit('call', {
 		number: phone?.number || primaryPhoneNumber.value,
 		contactId: props.item.id,

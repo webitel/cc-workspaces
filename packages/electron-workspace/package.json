@@ -1,6 +1,6 @@
 {
 	"name": "webitel",
-	"version": "1.4.3",
+	"version": "1.4.4",
 	"description": "Webitel Agent Workspace",
 	"author": {
 		"name": "Webitel Team",
@@ -116,7 +116,8 @@
 	},
 	"dependencies": {
 		"@vue/compat": "^3.5.40",
-		"@webitel/ui-sdk": "^26.6.99",
+		"@webitel/api-services": "~26.12",
+		"@webitel/ui-sdk": "~26.12",
 		"axios": "^1.13.2",
 		"clipboard-copy": "^4.0.1",
 		"dotenv": "^17.2.3",

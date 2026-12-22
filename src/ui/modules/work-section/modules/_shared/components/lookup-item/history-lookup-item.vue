@@ -260,9 +260,6 @@ export default {
     display: flex;
     align-items: center;
     gap: var(--spacing-xs);
-    :deep(.wt-tooltip .wt-tooltip-floating){
-      z-index: var(--ws-tooltip-z-index);
-    }
   }
 
   &-options{

@@ -52,6 +52,7 @@
     <div class="add-contact__actions">
       <wt-button
         color="secondary"
+        wide
         @click="close"
       >
         {{ t('reusable.cancel') }}
@@ -59,6 +60,7 @@
       <wt-button
         :loading="isLoading"
         :disabled="v$.$invalid"
+        wide
         @click="save"
       >
         {{ t('reusable.add') }}
@@ -270,10 +272,6 @@ onMounted(() => {
     width: 100%;
     display: flex;
     gap: var(--spacing-xs);
-
-    .wt-button {
-      width: 100%;
-    }
   }
 
   &--sm {
