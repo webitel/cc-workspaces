@@ -1,6 +1,4 @@
-import { getIpcRenderer } from '../../../shared/ipc';
-
-const ipcRenderer = getIpcRenderer();
+import { getDesktopBridge } from '../../../shared/bridge';
 
 export type CallPayload = {
 	id?: string | number;
@@ -21,27 +19,32 @@ export type CallPayload = {
 
 export type CallAction = 'answer' | 'reject' | 'hold' | 'mute';
 
+type CallBridge = {
+	sendCallAction: (action: CallAction) => void;
+	collapseWindow: () => void;
+	toggleDevTools: () => void;
+	onShowCall: (handler: (call: CallPayload) => void) => () => void;
+	onDestroyNotification: (handler: () => void) => () => void;
+};
+
+const bridge = getDesktopBridge<CallBridge>();
+
 export function sendCallAction(action: CallAction) {
-	ipcRenderer?.send('call-action', action);
+	bridge?.sendCallAction(action);
 }
 
 export function collapseWindow() {
-	ipcRenderer?.send('collaps-window');
+	bridge?.collapseWindow();
 }
 
 export function toggleDevTools() {
-	ipcRenderer?.send('open-close-DevTools');
+	bridge?.toggleDevTools();
 }
 
-type Handler<T = unknown> = (event: unknown, arg: T) => void;
-
-export function onShowCall(handler: Handler<CallPayload>) {
-	ipcRenderer?.on('show-call', handler);
-	return () => ipcRenderer?.removeListener('show-call', handler);
+export function onShowCall(handler: (call: CallPayload) => void) {
+	return bridge?.onShowCall(handler) ?? (() => {});
 }
 
 export function onDestroyNotification(handler: () => void) {
-	const wrap = () => handler();
-	ipcRenderer?.on('destroy-notification', wrap);
-	return () => ipcRenderer?.removeListener('destroy-notification', wrap);
+	return bridge?.onDestroyNotification(handler) ?? (() => {});
 }

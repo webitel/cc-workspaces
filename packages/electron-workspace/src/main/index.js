@@ -8,6 +8,7 @@ const {
 const { autoUpdater } = require('electron-updater');
 const conf = require('../shared/config').config();
 const WebitelWindows = require('./windows');
+const { isCallAction } = require('./module/call_actions');
 const WebitelTray = require('./module/webitel_tray');
 const { isAlive } = require('./module/window_utils');
 
@@ -155,6 +156,10 @@ ipcMain.handle('get-localStore', async (event) => {
 	return result;
 });
 
+ipcMain.on('get-lang', (event) => {
+	event.returnValue = win.lStorage.getLang();
+});
+
 ipcMain.on('file-open', (event, args) => {
 	win.opendDialog();
 });
@@ -172,6 +177,7 @@ ipcMain.on('remove-call-info', (event, args) => {
 });
 
 ipcMain.on('call-action', (event, args) => {
+	if (!isCallAction(args)) return;
 	win.callAction(args);
 });
 

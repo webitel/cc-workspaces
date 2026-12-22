@@ -20,26 +20,33 @@
 	setup
 	lang="ts"
 >
+import iconApp from '@img/app-icon.svg';
 import { onMounted, onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
-import iconApp from '@img/app-icon.svg';
-import { getIpcRenderer } from '../../../shared/ipc';
+import { getDesktopBridge } from '../../../shared/bridge';
 
 const { t } = useI18n();
 
-const ipcRenderer = getIpcRenderer();
+const bridge = getDesktopBridge<{
+	openConfigFile: () => void;
+	onError: (handler: (error: string) => void) => () => void;
+}>();
+
+let stopListening: (() => void) | undefined;
 
 function uploadFile() {
-	ipcRenderer?.send('file-open');
+	bridge?.openConfigFile();
 }
 
-function onFromMain(_event: unknown, err: string = '') {
+function showError(err: string) {
 	alert(err);
 	console.error(err);
 }
 
-onMounted(() => ipcRenderer?.on('from-main', onFromMain));
-onUnmounted(() => ipcRenderer?.removeListener('from-main', onFromMain));
+onMounted(() => {
+	stopListening = bridge?.onError(showError);
+});
+onUnmounted(() => stopListening?.());
 </script>
 
 <style scoped>

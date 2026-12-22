@@ -21,7 +21,7 @@ function onKeyup(e: KeyboardEvent) {
 
 onMounted(() => {
 	unsubscribers.push(
-		onShowCall((_event, payload) => {
+		onShowCall((payload) => {
 			call.value = payload;
 			view.value = 'call';
 		}),

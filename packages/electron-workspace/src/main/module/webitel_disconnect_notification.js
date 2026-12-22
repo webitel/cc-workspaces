@@ -1,5 +1,6 @@
 const { BrowserWindow, app, screen } = require('electron');
 const path = require('path');
+const { isolatedWebPreferences } = require('./isolated_web_preferences');
 
 class DisconnectNotification {
 	window = null;
@@ -25,11 +26,7 @@ class DisconnectNotification {
 			name: 'disconnectNotification',
 			frame: false,
 			icon: path.join(app.getAppPath(), 'img/app-icon.png'),
-			webPreferences: {
-				contextIsolation: false,
-				enableRemoteModule: true,
-				nodeIntegration: true,
-			},
+			webPreferences: isolatedWebPreferences('disconnect'),
 		});
 
 		this.window.setAlwaysOnTop(true, 'screen');

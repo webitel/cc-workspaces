@@ -2,6 +2,7 @@ const { app, BrowserWindow, shell, screen } = require('electron');
 const { isDev, isOSX, isWindows, isLinux } = require('../../shared/is');
 const path = require('path');
 const conf = require('../../shared/config').config();
+const { isolatedWebPreferences } = require('./isolated_web_preferences');
 
 class CallNotification {
 	window = {};
@@ -35,12 +36,7 @@ class CallNotification {
 			name: 'callNotification',
 			titleBarStyle: 'default',
 			icon: path.join(app.getAppPath(), 'img/app-active-call-icon.png'),
-			webPreferences: {
-				contextIsolation: false,
-				enableRemoteModule: true,
-				nodeIntegration: true,
-				// preload: path.join(__dirname, '../preload/call.js')
-			},
+			webPreferences: isolatedWebPreferences('call'),
 		});
 		this.window.flashFrame(false);
 		const devUrl = process.env.ELECTRON_RENDERER_URL;

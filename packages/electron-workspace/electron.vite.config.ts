@@ -21,6 +21,9 @@ export default defineConfig({
 			rollupOptions: {
 				input: {
 					workspace: resolve(__dirname, 'src/preload/workspace.js'),
+					call: resolve(__dirname, 'src/preload/call.js'),
+					disconnect: resolve(__dirname, 'src/preload/disconnect.js'),
+					'load-config': resolve(__dirname, 'src/preload/load-config.js'),
 				},
 			},
 		},
