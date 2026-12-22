@@ -120,7 +120,7 @@ export const useWebSocketLatency = () => {
 				text: i18n.global.t(
 					`notifications.connectionQuality.${ConnectionQualityLevels.Low}`,
 				),
-				timeout: 8000,
+				timeout: 8,
 			});
 		} else if (level && level === ConnectionQualityLevels.Medium) {
 			eventBus.$emit('notification', {
@@ -128,7 +128,7 @@ export const useWebSocketLatency = () => {
 				text: i18n.global.t(
 					`notifications.connectionQuality.${ConnectionQualityLevels.Medium}`,
 				),
-				timeout: 8000,
+				timeout: 8,
 			});
 		}
 

@@ -27,7 +27,34 @@ function originOf(value) {
 	}
 }
 
+const SETTINGS_PATH = '/settings';
+
+function isSameOriginSettingsUrl(value, workspaceUrl) {
+	try {
+		const target = new URL(value);
+		const workspace = new URL(workspaceUrl);
+
+		return (
+			target.origin === workspace.origin &&
+			(target.pathname === SETTINGS_PATH ||
+				target.pathname.startsWith(`${SETTINGS_PATH}/`))
+		);
+	} catch {
+		return false;
+	}
+}
+
+function isSameOrigin(value, baseUrl) {
+	try {
+		return new URL(value).origin === new URL(baseUrl).origin;
+	} catch {
+		return false;
+	}
+}
+
 module.exports = {
 	isExternalUrl,
 	originOf,
+	isSameOriginSettingsUrl,
+	isSameOrigin,
 };

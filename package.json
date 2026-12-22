@@ -57,7 +57,7 @@
 		"vue-i18n": "^11.x",
 		"vue-router": "^4.x",
 		"vuex": "^4.1.0",
-		"webitel-sdk": "^26.4.42"
+		"webitel-sdk": "^26.4.46"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.3.14",
@@ -89,7 +89,8 @@
 		"vitest": "^4.1.12",
 		"vue-tsc": "^3.x",
 		"workbox-core": "^7.0.0",
-		"workbox-precaching": "^7.0.0"
+		"workbox-precaching": "^7.0.0",
+		"workbox-routing": "^7.4.1"
 	},
 	"optionalDependencies": {
 		"@esbuild/darwin-arm64": "^0.24.0",
