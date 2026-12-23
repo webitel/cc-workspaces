@@ -2,6 +2,11 @@ import { EventEmitter } from 'node:events';
 import Module, { createRequire } from 'node:module';
 import vm from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createStore } from 'vuex';
+
+import callModule from '../../../../../src/features/modules/call/call';
+import chatModule from '../../../../../src/features/modules/chat/store/chat';
+import workspaceModule from '../../../../../src/ui/store/agent-workspace';
 
 const nodeRequire = createRequire(import.meta.url);
 const WORKSPACE_URL = 'https://example.test/workspace';
@@ -146,6 +151,39 @@ describe('workspace preload', () => {
 		ipc.send.mock.calls
 			.filter(([name]) => name === channel)
 			.map(([, data]) => data);
+	const createWorkspaceStore = () =>
+		createStore({
+			modules: {
+				workspace: {
+					...workspaceModule,
+					state: () => ({
+						stateHistory: [],
+					}),
+				},
+				features: {
+					namespaced: true,
+					modules: {
+						call: {
+							...callModule,
+							state: () => ({
+								callList: [],
+							}),
+						},
+						chat: {
+							...chatModule,
+							actions: {
+								...chatModule.actions,
+								HANDLE_CHAT_EVENT: vi.fn(),
+								LOAD_CLOSED_CHATS: vi.fn(),
+								RESET_CHAT_HISTORY: vi.fn(),
+								RESET_WORKSPACE: vi.fn(),
+								_RESET_UNREAD_COUNT: vi.fn(),
+							},
+						},
+					},
+				},
+			},
+		});
 	const call = (fields) => ({
 		id: '1',
 		displayName: 'Ann',
@@ -182,7 +220,6 @@ describe('workspace preload', () => {
 				features: {
 					call: {
 						callList: [],
-						callOnWorkspace: undefined,
 					},
 				},
 			},
@@ -354,23 +391,30 @@ describe('workspace preload', () => {
 	});
 
 	it('updates the call by id or the one on the workspace', async () => {
+		store = createWorkspaceStore();
 		await start();
-		store.state.features.call.callList = [
-			call({
-				id: '1',
-			}),
-		];
-		store.state.features.call.callOnWorkspace = call({
-			id: '2',
+		const first = call({
+			id: '1',
+			allowHold: true,
+			toggleHold: vi.fn(),
 		});
+		const second = call({
+			id: '2',
+			allowHold: true,
+			mute: vi.fn(),
+			toggleHold: vi.fn(),
+		});
+		store.commit('features/call/SET_CALL_LIST', [
+			first,
+			second,
+		]);
+		await store.dispatch('features/call/SET_WORKSPACE', second);
 
-		dispatched('features/call/TOGGLE_HOLD', {
+		await store.dispatch('features/call/TOGGLE_HOLD', {
 			callId: '1',
 		});
-		dispatched('features/call/TOGGLE_MUTE');
-		dispatched('features/call/HANDLE_CALL_END', {
-			id: 'missing',
-		});
+		await store.dispatch('features/call/TOGGLE_MUTE');
+		await store.dispatch('features/call/TOGGLE_HOLD');
 
 		expect(
 			sent('update-acive-call').map(({ id, action }) => [
@@ -386,7 +430,21 @@ describe('workspace preload', () => {
 				'2',
 				'features/call/TOGGLE_MUTE',
 			],
+			[
+				'2',
+				'features/call/TOGGLE_HOLD',
+			],
 		]);
+	});
+
+	it('does not update a call that is not in the list', async () => {
+		await start();
+
+		dispatched('features/call/HANDLE_CALL_END', {
+			id: 'missing',
+		});
+
+		expect(sent('update-acive-call')).toEqual([]);
 	});
 
 	it('removes the call and offers the next one', async () => {
@@ -458,20 +516,29 @@ describe('workspace preload', () => {
 	});
 
 	it('opens the link of an accepted chat until the chat is removed', async () => {
+		store = createWorkspaceStore();
 		await start();
 		const chat = {
 			id: 'c',
+			conversationId: 'c',
 			variables: {
 				link: 'x',
 			},
 			members: [],
+			join: vi.fn(),
 		};
 
-		dispatched('features/chat/ACCEPT');
-		commit('features/chat/ADD_CHAT', chat);
-		dispatched('features/chat/ACCEPT');
-		commit('features/chat/REMOVE_CHAT', chat);
-		dispatched('features/chat/ACCEPT');
+		await store.dispatch('features/chat/SET_WORKSPACE', chat);
+		await store.dispatch('features/chat/ACCEPT');
+		await store.dispatch('features/chat/HANDLE_INVITE_ACTION', {
+			action: 'user_invite',
+			chat,
+		});
+		await store.dispatch('features/chat/ACCEPT');
+		await store.dispatch('features/chat/HANDLE_DESTROY_ACTION', {
+			chat,
+		});
+		await store.dispatch('features/chat/ACCEPT');
 
 		expect(sent('set-acive-chat')).toEqual([
 			{

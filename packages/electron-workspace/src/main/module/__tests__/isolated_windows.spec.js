@@ -145,4 +145,39 @@ describe('desktop windows', () => {
 		expect(event.preventDefault).toHaveBeenCalled();
 		expect(electron.shell.openExternal).toHaveBeenCalledTimes(times);
 	});
+
+	it.each([
+		[
+			'https://example.test/a',
+			1,
+		],
+		[
+			'http://example.test/a',
+			1,
+		],
+		[
+			'smb://example.test/a',
+			0,
+		],
+		[
+			'file:///a',
+			0,
+		],
+	])('call notification opens no window for %s and sends it outside %i times', (url, times) => {
+		electron.shell.openExternal.mockClear();
+		const CallNotification = nodeRequire('../webitel_call_notification.js');
+		const notification = new CallNotification();
+		notification.createWindow();
+		const [[openWindow]] =
+			notification.window.webContents.setWindowOpenHandler.mock.calls;
+
+		expect(
+			openWindow({
+				url,
+			}),
+		).toEqual({
+			action: 'deny',
+		});
+		expect(electron.shell.openExternal).toHaveBeenCalledTimes(times);
+	});
 });

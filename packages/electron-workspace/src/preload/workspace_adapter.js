@@ -35,10 +35,9 @@ function connectWorkspace(desktop) {
 		});
 
 	const updateCall = (callId, state, action) => {
-		const { callList, callOnWorkspace } = state.features.call;
 		const call = callId
-			? callList.find(({ id }) => id === callId)
-			: callOnWorkspace;
+			? state.features.call.callList.find(({ id }) => id === callId)
+			: store.getters['features/call/CALL_ON_WORKSPACE'];
 		if (!call) return;
 
 		desktop.updateCall({
@@ -193,15 +192,6 @@ function connectWorkspace(desktop) {
 			case 'features/call/ADD_CALL':
 				showCall(payload);
 				break;
-			case 'features/chat/ADD_CHAT':
-				openedChat = toPlain({
-					id: payload.id,
-					variables: payload.variables,
-				});
-				break;
-			case 'features/chat/REMOVE_CHAT':
-				openedChat = null;
-				break;
 			case 'features/call/REMOVE_CALL':
 				if (payload.id) removeCall(payload, state.features.call.callList);
 				break;
@@ -221,6 +211,15 @@ function connectWorkspace(desktop) {
 				break;
 			case 'features/call/HANDLE_CALL_END':
 				updateCall(payload?.id, state, type);
+				break;
+			case 'features/chat/HANDLE_INVITE_ACTION':
+				openedChat = toPlain({
+					id: payload.chat.id,
+					variables: payload.chat.variables,
+				});
+				break;
+			case 'features/chat/active/REMOVE_CHAT':
+				openedChat = null;
 				break;
 			case 'features/chat/ACCEPT':
 				if (openedChat) desktop.openChatLink(openedChat);
