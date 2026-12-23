@@ -6,6 +6,7 @@
 	"files": [
 		"index.js",
 		"install.js",
+		"verifyPrebuild.js",
 		"prebuilds/",
 		"binding.gyp",
 		"*.cpp",

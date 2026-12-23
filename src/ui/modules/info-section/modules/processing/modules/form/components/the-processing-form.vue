@@ -9,7 +9,7 @@
     <template #form>
       <!--      pass size prop only to form file component -->
       <component
-        :is="processingComponent[el.view.component] || el.view.component"
+        :is="getFormComponent(el.view)"
         v-for="(el, key) of formBody"
         :key="el.id+key.toString()"
         v-model="el.value"
@@ -17,7 +17,7 @@
         :attempt-id="task.attempt.id"
         :component-id="el.id"
         :size="el.view.component === 'form-file' ? size : null"
-        v-bind="el.view"
+        v-bind="pickViewProps(el.view)"
         @input="change({el, value: $event})"
         @call-table-action="sendTableAction"
       />
@@ -47,6 +47,10 @@ import { useHotkeys } from '../../../../../../../hotkeys/useHotkeys';
 import { useProcessingAutosave } from '../../../composables/useProcessingAutosave';
 import processingModuleMixin from '../../../mixins/processingModuleMixin';
 import { formattingFormBeforeSend } from '../../../script/formattingFormBeforeSend.js';
+import {
+	getFormComponent,
+	pickViewProps,
+} from '../../../script/formViewSchema';
 import FormCaseStatusSelect from './components/processing-form-case-status-select.vue';
 import FormDatetimepicker from './components/processing-form-datetimepicker.vue';
 import FormFile from './components/processing-form-file/processing-form-file.vue';
@@ -90,13 +94,6 @@ export default {
 	},
 	data: () => ({
 		namespace: 'ui/infoSec/processing/form',
-		processingComponent: {
-			'wt-select': 'form-select',
-			'wt-input': 'form-input-text',
-			'wt-datetimepicker': 'form-datetimepicker',
-			'form-i-frame': 'form-i-frame',
-			'form-select-case-status': 'form-case-status-select',
-		},
 		hotkeyUnsubscribers: [],
 	}),
 	computed: {
@@ -117,6 +114,8 @@ export default {
 		},
 	},
 	methods: {
+		getFormComponent,
+		pickViewProps,
 		...mapActions({
 			sendForm(dispatch, payload) {
 				this.autosave.discardPending();

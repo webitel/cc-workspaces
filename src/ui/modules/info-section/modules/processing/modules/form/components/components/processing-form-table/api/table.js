@@ -13,6 +13,8 @@ import {
 	snakeToCamel,
 } from '@webitel/api-services/api/transformers';
 
+import { assertRelativeApiPath } from '../../../../../../script/assertRelativeApiPath';
+
 const instance = getDefaultInstance();
 
 const getList = async ({ path, filters, ...params }) => {
@@ -30,6 +32,7 @@ const getList = async ({ path, filters, ...params }) => {
 	]);
 
 	try {
+		assertRelativeApiPath(path);
 		const response = await instance.get(url);
 		const { data, items, next } = applyTransform(response.data, [
 			merge(getDefaultGetListResponse()),

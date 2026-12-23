@@ -1,10 +1,12 @@
 const path = require('path');
 const fs = require('fs');
-require('dotenv').config({
-	path: path.resolve(process.cwd(), '.env.local'),
-});
-
 const { app } = require('electron');
+
+if (!app.isPackaged) {
+	require('dotenv').config({
+		path: path.resolve(process.cwd(), '.env.local'),
+	});
+}
 const userDataPath = app.getPath('userData');
 
 const CONFIG_FILE = 'config.json';

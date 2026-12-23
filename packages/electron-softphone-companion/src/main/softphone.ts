@@ -100,6 +100,7 @@ export class Softphone extends EventEmitter<SoftphoneEvents> {
 	#endpoint: string | null = null;
 	// origin of the hello currently being brought up, recorded on pairing
 	#pendingOrigin: string | null = null;
+	#authenticated: HelloPayload | null = null;
 	#state: SoftphoneStateName = STATES.IDLE;
 	#lastError: string | null = null;
 	#reconnectTimer: NodeJS.Timeout | null = null;
@@ -153,12 +154,18 @@ export class Softphone extends EventEmitter<SoftphoneEvents> {
 		this.#assertEndpointAllowed(endpoint);
 		const sameSession =
 			this.#cli && this.#token === token && this.#endpoint === endpoint;
-		this.#token = token;
-		this.#endpoint = endpoint;
-		this.#pendingOrigin = originOf(origin);
-		if (sameSession) return;
-		await this.restart();
-		if (this.#state === STATES.ERROR && this.#lastError === 'auth_failed') {
+		if (sameSession) {
+			await this.#lifecycleChain;
+		} else {
+			this.#token = token;
+			this.#endpoint = endpoint;
+			this.#pendingOrigin = originOf(origin);
+			await this.restart();
+		}
+		if (
+			this.#authenticated?.token !== token ||
+			this.#authenticated.endpoint !== endpoint
+		) {
 			throw new ProtocolError('auth_failed', 'backend refused the token');
 		}
 	}
@@ -196,17 +203,17 @@ export class Softphone extends EventEmitter<SoftphoneEvents> {
 	 * from) that first authenticated successfully. Never re-pairs silently — the
 	 * operator clears the pairing from the tray to move to another workspace.
 	 */
-	#pairWorkspace(): void {
+	#pairWorkspace(endpoint: string, origin: string | null): void {
 		const conf = config();
-		if (conf.pairedWorkspace || !this.#endpoint) return;
+		if (conf.pairedWorkspace) return;
 		this.#config = updateConfig({
 			pairedWorkspace: {
-				endpoint: this.#endpoint,
-				origin: this.#pendingOrigin,
+				endpoint,
+				origin,
 			},
 		});
 		logger.log(
-			`[softphone] paired with ${this.#endpoint} (origin ${this.#pendingOrigin ?? 'none'})`,
+			`[softphone] paired with ${endpoint} (origin ${origin ?? 'none'})`,
 		);
 	}
 
@@ -235,11 +242,14 @@ export class Softphone extends EventEmitter<SoftphoneEvents> {
 	async #start(): Promise<void> {
 		if (this.#destroyed || !this.#token || !this.#endpoint) return;
 		const generation = ++this.#generation;
+		const token = this.#token;
+		const endpoint = this.#endpoint;
+		const origin = this.#pendingOrigin;
 		this.#setState(STATES.CONNECTING);
 		try {
 			const cli = new Client({
-				endpoint: this.#endpoint,
-				token: this.#token,
+				endpoint,
+				token,
 				registerWebDevice: false,
 				debug: this.#config.debug,
 				applicationName: 'softphone',
@@ -263,7 +273,11 @@ export class Softphone extends EventEmitter<SoftphoneEvents> {
 			await withTimeout(cli.auth(), 'auth');
 			// the endpoint accepted the token: safe to remember it as the
 			// workspace this utility belongs to
-			this.#pairWorkspace();
+			this.#pairWorkspace(endpoint, origin);
+			this.#authenticated = {
+				token,
+				endpoint,
+			};
 
 			const adapter = new SipAdapter({
 				debug: this.#config.debug,

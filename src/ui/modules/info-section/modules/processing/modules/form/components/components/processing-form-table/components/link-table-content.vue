@@ -4,8 +4,9 @@
       <li v-for="(link, index) in links"
           :key="index"
       >
-        <a :href="link"
+        <a :href="toHref(link)"
            target="_blank"
+           rel="noopener"
            class="link-table-content__link"
         >
           {{ link }}
@@ -16,6 +17,7 @@
 </template>
 
 <script setup lang="ts">
+import { isSafeUrlScheme } from '@webitel/ui-sdk/scripts';
 import { computed } from 'vue';
 
 interface Props {
@@ -33,6 +35,8 @@ const links = computed(() =>
 				props.value,
 			],
 );
+
+const toHref = (link: string) => (isSafeUrlScheme(link) ? link : undefined);
 </script>
 
 <style scoped>

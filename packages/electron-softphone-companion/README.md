@@ -34,8 +34,8 @@ only the operations that require a local SIP device go through this utility.
 
 ## Detection in the web workspace
 
-**Auto by default**: at every client creation (login, reload, reconnect) the
-workspace probes `ws://127.0.0.1:<port>`. A running utility answers within
+**Off by default.** With `enabled: "auto"`, at every client creation (login,
+reload, reconnect) the workspace probes `ws://127.0.0.1:<port>`. A running utility answers within
 milliseconds → the browser switches to external mode (skips the microphone
 probe, never registers the web SIP device, reuses the probe socket). No
 utility → instant connection-refused → the usual web phone. Start the utility
@@ -55,10 +55,11 @@ config merge) refines this:
 }
 ```
 
-- `enabled` absent → **auto** (probe, default)
+- `enabled: "auto"` → **auto** (probe)
 - `enabled: true` → **forced**: always external, never a web device; the
   manager keeps probing for the utility with backoff
-- `enabled: false` → **disabled**: never probe, always the web phone
+- `enabled` absent or `false` → **disabled** (default): never probe, always the
+  web phone
 
 In every external mode the answer button lights up only while the utility
 reports `sipRegistered: true` (existing `isPhoneReg` flow). In Safari the

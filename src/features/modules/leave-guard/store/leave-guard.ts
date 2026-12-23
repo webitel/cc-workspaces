@@ -6,6 +6,8 @@ import { JobState, type Task } from 'webitel-sdk';
 import { useUserinfoStore } from '../../../../ui/modules/userinfo/userinfoStore';
 import { getAllClientConversations } from '../../chat/scripts/getClientConversations';
 
+const LOGOUT_MARKER_KEY = 'wt-logout-at';
+
 export const useLeaveGuardStore = defineStore('features/leaveGuard', () => {
 	const vuexStore = useStore();
 	const userinfoStore = useUserinfoStore();
@@ -50,13 +52,21 @@ export const useLeaveGuardStore = defineStore('features/leaveGuard', () => {
 
 	const logout = async () => {
 		isLeaving.value = true;
+		const logoutMarker = localStorage.getItem(LOGOUT_MARKER_KEY);
 		try {
 			await userinfoStore.logoutUser();
 		} catch (err) {
-			isLeaving.value = false;
+			isLeaving.value =
+				localStorage.getItem(LOGOUT_MARKER_KEY) !== logoutMarker;
 			throw err;
 		}
 	};
+
+	window.addEventListener('storage', ({ key, newValue }: StorageEvent) => {
+		if (key !== LOGOUT_MARKER_KEY || !newValue) return;
+		isLeaving.value = true;
+		window.location.reload();
+	});
 
 	return {
 		isLeaving,

@@ -7,4 +7,6 @@
 
 const loadAddon = require('node-gyp-build');
 
+delete process.env.ELECTRON_SIP_PREBUILD;
+
 module.exports = loadAddon(__dirname);
