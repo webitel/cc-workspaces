@@ -245,6 +245,7 @@ export class Softphone extends EventEmitter<SoftphoneEvents> {
 		const token = this.#token;
 		const endpoint = this.#endpoint;
 		const origin = this.#pendingOrigin;
+		this.#authenticated = null;
 		this.#setState(STATES.CONNECTING);
 		try {
 			const cli = new Client({
