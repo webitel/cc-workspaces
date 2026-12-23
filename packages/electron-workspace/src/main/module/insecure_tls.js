@@ -1,4 +1,3 @@
-// off by default: a self-signed certificate belongs in the OS trust store
 function applyInsecureTlsSwitches(conf, commandLine) {
 	if (conf.insecure !== true) return;
 
