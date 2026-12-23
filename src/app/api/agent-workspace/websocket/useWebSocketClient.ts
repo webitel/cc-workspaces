@@ -305,6 +305,7 @@ async function closeClientSession() {
 		window.clearTimeout(reconnectTimerId);
 		reconnectTimerId = null;
 	}
+	useExternalSoftphone().stop();
 	await destroyClient();
 	state.value = WebSocketConnectionState.Disconnected;
 }
@@ -377,6 +378,7 @@ async function getCliInstance({
 			state.value = WebSocketConnectionState.Connected;
 			return cli;
 		} finally {
+			if (isSessionClosed) useExternalSoftphone().stop();
 			clientInitPromise = null;
 		}
 	})();

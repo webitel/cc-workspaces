@@ -7,6 +7,13 @@ const sdk = vi.hoisted(() => ({
 	auth: () => Promise.resolve(),
 }));
 
+const softphone = vi.hoisted(() => ({
+	probe: vi.fn(),
+	start: vi.fn(),
+	stop: vi.fn(),
+	clearClient: vi.fn(),
+}));
+
 vi.mock('webitel-sdk', async (importOriginal) => ({
 	...(await importOriginal()),
 	Client: class {
@@ -40,11 +47,7 @@ vi.mock('../../external-softphone/config', () => ({
 }));
 
 vi.mock('../../external-softphone/useExternalSoftphone', () => ({
-	useExternalSoftphone: () => ({
-		start: vi.fn(),
-		stop: vi.fn(),
-		clearClient: vi.fn(),
-	}),
+	useExternalSoftphone: () => softphone,
 }));
 
 const logoutInAnotherTab = () =>
@@ -66,6 +69,7 @@ describe('useWebSocketClient', () => {
 		vi.useFakeTimers();
 		sdk.clients.length = 0;
 		sdk.auth = () => Promise.resolve();
+		vi.clearAllMocks();
 	});
 
 	afterEach(() => {
@@ -82,6 +86,57 @@ describe('useWebSocketClient', () => {
 		expect(sdk.clients[0].destroy).toHaveBeenCalled();
 		expect(sdk.clients).toHaveLength(2);
 		expect(wsClient.state.value).toBe(WebSocketConnectionState.Connected);
+		expect(softphone.stop).not.toHaveBeenCalled();
+	});
+
+	it('stops the external softphone on logout in another tab', async () => {
+		const wsClient = await load();
+		await wsClient.getCliInstance();
+
+		logoutInAnotherTab();
+		await vi.advanceTimersByTimeAsync(0);
+
+		expect(softphone.stop).toHaveBeenCalled();
+	});
+
+	it('stops the external softphone started by a client that was still connecting', async () => {
+		let finishAuth;
+		sdk.auth = () =>
+			new Promise((resolve) => {
+				finishAuth = resolve;
+			});
+		const wsClient = await load();
+		const pending = expect(wsClient.getCliInstance()).rejects.toThrow();
+		await vi.advanceTimersByTimeAsync(0);
+
+		logoutInAnotherTab();
+		await vi.advanceTimersByTimeAsync(0);
+		finishAuth();
+		await vi.advanceTimersByTimeAsync(0);
+		await pending;
+
+		expect(softphone.stop.mock.invocationCallOrder.at(-1)).toBeGreaterThan(
+			softphone.start.mock.invocationCallOrder.at(-1),
+		);
+	});
+
+	it('stops the external softphone when connecting fails after logout in another tab', async () => {
+		let failAuth;
+		sdk.auth = () =>
+			new Promise((_resolve, reject) => {
+				failAuth = reject;
+			});
+		const wsClient = await load();
+		const pending = expect(wsClient.getCliInstance()).rejects.toThrow();
+		await vi.advanceTimersByTimeAsync(0);
+
+		logoutInAnotherTab();
+		await vi.advanceTimersByTimeAsync(0);
+		softphone.stop.mockClear();
+		failAuth(new Error('auth failed'));
+		await pending;
+
+		expect(softphone.stop).toHaveBeenCalled();
 	});
 
 	it('destroys the client on logout in another tab and stays closed', async () => {
