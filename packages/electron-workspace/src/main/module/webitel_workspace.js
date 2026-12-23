@@ -1,5 +1,6 @@
 const { app, BrowserWindow, shell } = require('electron');
 const path = require('path');
+const { workspaceUrlArgument } = require('../../shared/workspace_page');
 const { isAlive } = require('./window_utils');
 const {
 	isExternalUrl,
@@ -53,10 +54,13 @@ class Workspace {
 			name: 'workspace',
 			icon: path.join(app.getAppPath(), 'img/app-icon.png'),
 			webPreferences: {
-				contextIsolation: false, // protect against prototype pollution
-				enableRemoteModule: true,
-				nodeIntegration: true,
+				contextIsolation: true,
+				nodeIntegration: false,
+				sandbox: false,
 				preload: path.join(__dirname, '../preload/workspace.js'),
+				additionalArguments: [
+					workspaceUrlArgument(URL),
+				],
 			},
 		});
 
