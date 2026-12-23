@@ -1,4 +1,4 @@
-const { isSameOrigin, isWebUrl } = require('./url_utils');
+const { isExternalUrl, isSameOrigin, isWebUrl } = require('./url_utils');
 
 const SSO_START_PATH = /\/login\/[^/]+\/?$/;
 
@@ -13,7 +13,7 @@ function isSsoStartUrl(value, workspaceUrl) {
 	);
 }
 
-function guardMainFrameNavigation(webContents, { onSsoStart }) {
+function guardMainFrameNavigation(webContents, { onSsoStart, onExternal }) {
 	let workspaceUrl = null;
 	let serverLoad = null;
 
@@ -31,7 +31,10 @@ function guardMainFrameNavigation(webContents, { onSsoStart }) {
 			return;
 		}
 
-		if (!isSameOrigin(details.url, workspaceUrl)) block(details);
+		if (isSameOrigin(details.url, workspaceUrl)) return;
+
+		block(details);
+		if (workspaceUrl && isExternalUrl(details.url)) onExternal(details.url);
 	});
 
 	webContents.on('will-redirect', (details) => {

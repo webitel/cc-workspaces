@@ -27,8 +27,10 @@ const setup = () => {
 		),
 	};
 	const onSsoStart = vi.fn();
+	const onExternal = vi.fn();
 	const guard = guardMainFrameNavigation(webContents, {
 		onSsoStart,
+		onExternal,
 	});
 
 	const go = (event, url, { isMainFrame = true } = {}) => {
@@ -45,6 +47,7 @@ const setup = () => {
 		guard,
 		loads,
 		onSsoStart,
+		onExternal,
 		webContents,
 		navigate: (url, options) => go('will-navigate', url, options),
 		redirect: (url, options) => go('will-redirect', url, options),
@@ -100,6 +103,51 @@ describe('guardMainFrameNavigation', () => {
 
 		expect(navigate('https://other.test/')).toHaveBeenCalled();
 		expect(redirect('https://other.test/')).toHaveBeenCalled();
+	});
+
+	it.each([
+		'https://other.test/page',
+		'mailto:someone@example.test',
+		'tel:+123',
+	])('opens a blocked link %s outside the app', (url) => {
+		const { navigate, onExternal } = setupLoaded();
+
+		expect(navigate(url)).toHaveBeenCalled();
+		expect(onExternal).toHaveBeenCalledWith(url);
+	});
+
+	it.each([
+		'file:///etc/hosts',
+		'smb://host/share',
+		'about:blank',
+	])('blocks %s without opening it outside', (url) => {
+		const { navigate, onExternal } = setupLoaded();
+
+		expect(navigate(url)).toHaveBeenCalled();
+		expect(onExternal).not.toHaveBeenCalled();
+	});
+
+	it('does not open a link of its own origin outside', () => {
+		const { navigate, onExternal } = setupLoaded();
+
+		navigate(`${ORIGIN}/workspace/chat`);
+
+		expect(onExternal).not.toHaveBeenCalled();
+	});
+
+	it('does not open a blocked redirect outside', () => {
+		const { redirect, onExternal } = setupLoaded();
+
+		expect(redirect('https://other.test/page')).toHaveBeenCalled();
+		expect(onExternal).not.toHaveBeenCalled();
+	});
+
+	it('does not open links of a local page outside', () => {
+		const { navigate, commit, onExternal } = setupLoaded();
+		commit('file:///app/error.html');
+
+		expect(navigate('https://other.test/page')).toHaveBeenCalled();
+		expect(onExternal).not.toHaveBeenCalled();
 	});
 
 	it('lets an iframe go to another origin', () => {

@@ -100,6 +100,7 @@ class Workspace {
 
 		this.navigationGuard = guardMainFrameNavigation(this.window.webContents, {
 			onSsoStart: (url) => this.openSso(url),
+			onExternal: (url) => shell.openExternal(url),
 		});
 
 		this.window.webContents.on('did-navigate', () => this.ssoWindow.close());
