@@ -54,15 +54,17 @@ class CallNotification {
 
 		//this.window.setAutoResize(false)
 
-		this.window.webContents.on('new-window', (event, url) => {
+		this.window.webContents.setWindowOpenHandler(({ url }) => {
 			console.log(url);
-			event.preventDefault();
-			shell.openExternal(url);
+			if (/^https?:/i.test(url)) shell.openExternal(url);
+			return {
+				action: 'deny',
+			};
 		});
 		this.window.webContents.on('will-navigate', (event, url) => {
 			console.log(url);
 			event.preventDefault();
-			shell.openExternal(url);
+			if (/^https?:/i.test(url)) shell.openExternal(url);
 		});
 
 		//this.window.webContents.openDevTools()
