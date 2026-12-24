@@ -35,7 +35,7 @@
 		"@webitel/ui-datalist": "~26.12",
 		"@webitel/ui-sdk": "~26.12",
 		"autolinker": "^4.x",
-		"axios": "1.20.0",
+		"axios": "1.23.0",
 		"deep-copy": "^1.x",
 		"deep-equal": "^2.x",
 		"deepmerge": "^4.x",
