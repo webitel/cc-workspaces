@@ -4,6 +4,7 @@ import {
 	isExternalUrl,
 	isSameOrigin,
 	isSameOriginSettingsUrl,
+	isWebUrl,
 } from '../url_utils';
 
 const WORKSPACE = 'https://example.test/workspace/';
@@ -65,5 +66,23 @@ describe('isExternalUrl', () => {
 		'//example.test/workspace',
 	])('refuses %s', (url) => {
 		expect(isExternalUrl(url)).toBe(false);
+	});
+});
+
+describe('isWebUrl', () => {
+	it.each([
+		'http://example.test/',
+		'https://example.test/',
+	])('accepts %s', (url) => {
+		expect(isWebUrl(url)).toBe(true);
+	});
+
+	it.each([
+		'file:///tmp/index.html',
+		'mailto:user@example.test',
+		'smb://example.test/share',
+		'about:blank',
+	])('refuses %s', (url) => {
+		expect(isWebUrl(url)).toBe(false);
 	});
 });
