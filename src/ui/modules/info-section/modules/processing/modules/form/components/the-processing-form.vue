@@ -238,10 +238,9 @@ export default {
 		},
 		change({ el, value }) {
 			el.value = value;
-			clearChangedDependents(
-				this.formBody,
-				(this.formMetadata.dependencyKeys ??= {}),
-			);
+			const metadata = this.formMetadata;
+			metadata.dependencyKeys ??= {};
+			clearChangedDependents(this.formBody, metadata.dependencyKeys);
 			nextTick(() => {
 				const fields = formattingFormBeforeSend(this.formBody);
 				// we have to save any changes from formBody in task (for back-end) https://webitel.atlassian.net/browse/WTEL-6153
