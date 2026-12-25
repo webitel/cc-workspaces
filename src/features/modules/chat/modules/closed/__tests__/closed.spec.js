@@ -369,6 +369,87 @@ describe('features/chat/closed store', () => {
 		});
 	});
 
+	describe('post-processing draft', () => {
+		it('keeps the filled form when the closed chat is opened again', async () => {
+			CatalogAPI.getChatMessagesList.mockResolvedValue({
+				items: [],
+				next: false,
+			});
+			const liveChat = {
+				conversationId: 'conv-1',
+				closedAt: '300',
+			};
+			const context = createContext({
+				pages: [],
+				chatHistory: {
+					next: false,
+					chatHistoryMessages: [],
+				},
+			});
+
+			const firstOpen = await actions.LOAD_CLOSED_CHAT(context, liveChat);
+			firstOpen.postProcessData = {
+				success: true,
+				description: 'called back',
+			};
+			const secondOpen = await actions.LOAD_CLOSED_CHAT(context, liveChat);
+
+			expect(secondOpen).not.toBe(firstOpen);
+			expect(secondOpen.postProcessData).toEqual({
+				success: true,
+				description: 'called back',
+			});
+		});
+
+		it('keeps the filled form when older messages are loaded', async () => {
+			CatalogAPI.getChatMessagesList
+				.mockResolvedValueOnce({
+					items: [
+						{
+							id: 'm1',
+							date: '100',
+						},
+					],
+					next: true,
+				})
+				.mockResolvedValueOnce({
+					items: [
+						{
+							id: 'm0',
+							date: '50',
+						},
+					],
+					next: false,
+				});
+			const liveChat = {
+				conversationId: 'conv-1',
+				closedAt: '300',
+			};
+			const context = createContext({
+				pages: [],
+				chatHistory: {
+					next: false,
+					chatHistoryMessages: [],
+				},
+			});
+			const opened = await actions.LOAD_CLOSED_CHAT(context, liveChat);
+			opened.postProcessData = {
+				description: 'called back',
+			};
+			context.rootGetters['features/chat/CHAT_ON_WORKSPACE'] = opened;
+			context.dispatch.mockClear();
+
+			await actions.LOAD_MORE_CLOSED_CHAT_MESSAGES(context);
+
+			const [, setChat] = context.dispatch.mock.calls.find(
+				([type]) => type === 'features/chat/SET_WORKSPACE',
+			);
+			expect(setChat.postProcessData).toEqual({
+				description: 'called back',
+			});
+		});
+	});
+
 	describe('LOAD_MORE_CLOSED_CHAT_MESSAGES', () => {
 		it('keeps post-processing getters when older messages are prepended', async () => {
 			CatalogAPI.getChatMessagesList.mockResolvedValue({

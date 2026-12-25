@@ -19,6 +19,14 @@ const withMessages = (chat, messages) =>
 			enumerable: true,
 			configurable: true,
 		},
+		postProcessData: {
+			get: () => chat.postProcessData,
+			set: (value) => {
+				chat.postProcessData = value;
+			},
+			enumerable: true,
+			configurable: true,
+		},
 	});
 
 const state = {
