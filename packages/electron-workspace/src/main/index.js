@@ -9,6 +9,8 @@ const { autoUpdater } = require('electron-updater');
 const conf = require('../shared/config').config();
 const WebitelWindows = require('./windows');
 const { isCallAction } = require('./module/call_actions');
+const { findCallDestination } = require('./module/call_link');
+const { limitExternalProtocols } = require('./module/external_protocols');
 const WebitelTray = require('./module/webitel_tray');
 const { isAlive } = require('./module/window_utils');
 
@@ -30,7 +32,7 @@ if (!gotTheLock) {
 		win.restoreWindow();
 		//todo fixme make-call
 		if (process.platform === 'win32' || process.platform === 'linux') {
-			win.makeCall(argv.slice(1)[0]);
+			win.makeCall(findCallDestination(argv.slice(1)));
 		}
 	});
 }
@@ -41,7 +43,7 @@ function sendStatusToWindow(text) {
 }
 
 function isValidUrl(str) {
-	const pattern = /^(https?:\/\/)?([\w.-]+)\.([a-z]{2,})(:\d{2,5})?([/?].*)?$/i;
+	const pattern = /^https:\/\/([\w.-]+)\.([a-z]{2,})(:\d{2,5})?([/?].*)?$/i;
 	return pattern.test(str);
 }
 
@@ -136,6 +138,8 @@ app.on('ready', () => {
 		startApp();
 	}
 });
+
+app.on('session-created', limitExternalProtocols);
 
 app.on('activate', () => {
 	if (isAlive(win.workspace?.window) || isAlive(win.loadConfig?.window)) {
