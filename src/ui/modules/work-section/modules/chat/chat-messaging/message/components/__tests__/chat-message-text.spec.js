@@ -1,4 +1,5 @@
 import { shallowMount } from '@vue/test-utils';
+import dompurify from 'dompurify';
 
 import ChatMessageText from '../chat-message-text.vue';
 
@@ -47,5 +48,51 @@ describe('ChatMessageText link schemes', () => {
 
 	it('still links a web url', () => {
 		expect(render('look at https://example.test/page please')).toContain('<a');
+	});
+});
+
+describe('ChatMessageText markup', () => {
+	const render = (text) =>
+		shallowMount(ChatMessageText, {
+			props: {
+				text,
+			},
+		});
+
+	it('keeps tags from the message as text', () => {
+		const wrapper = render('<img src=x onerror=run()>');
+
+		expect(wrapper.find('img').exists()).toBe(false);
+		expect(wrapper.text()).toContain('<img src=x onerror=run()>');
+	});
+
+	it('drops direction controls', () => {
+		const wrapper = render('see \u202Eexample\u2066.test');
+
+		expect(wrapper.html()).not.toContain('\u202E');
+		expect(wrapper.html()).not.toContain('\u2066');
+	});
+
+	it('allows only links and line breaks in the output', () => {
+		const sanitize = vi.spyOn(dompurify, 'sanitize');
+
+		render('https://example.test/page');
+
+		expect(sanitize).toHaveBeenCalledWith(
+			expect.stringContaining('rel="noopener noreferrer"'),
+			{
+				ALLOWED_TAGS: [
+					'a',
+					'br',
+				],
+				ALLOWED_ATTR: [
+					'href',
+					'target',
+					'rel',
+					'class',
+				],
+			},
+		);
+		sanitize.mockRestore();
 	});
 });

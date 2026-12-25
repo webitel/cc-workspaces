@@ -250,3 +250,46 @@ describe('leave-guard store', () => {
 		expect(store.isLeaving).toBe(false);
 	});
 });
+
+describe('leave-guard store across logouts', () => {
+	beforeEach(() => {
+		setActivePinia(createPinia());
+		resetVuex();
+		logoutUser.mockReset();
+		localStorage.removeItem('wt-logout-at');
+	});
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it('stays leaving when a failed logout already ended the session', async () => {
+		logoutUser.mockImplementation(async () => {
+			localStorage.setItem('wt-logout-at', '1');
+			throw new Error('fail');
+		});
+		const store = useLeaveGuardStore();
+
+		await expect(store.logout()).rejects.toThrow('fail');
+
+		expect(store.isLeaving).toBe(true);
+	});
+
+	it('reloads the page after a logout in another tab', () => {
+		const reload = vi
+			.spyOn(window.location, 'reload')
+			.mockImplementation(() => {});
+		const store = useLeaveGuardStore();
+
+		window.dispatchEvent(
+			new StorageEvent('storage', {
+				key: 'wt-logout-at',
+				newValue: '1',
+			}),
+		);
+
+		expect(reload).toHaveBeenCalled();
+		expect(store.isLeaving).toBe(true);
+		reload.mockRestore();
+	});
+});

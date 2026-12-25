@@ -97,10 +97,9 @@
             "<!@(echo <(brew_pj)/lib/libg7221codec-*.a)",
             "<!@(echo <(brew_pj)/lib/libyuv-*.a)",
             "<!@(echo <(brew_pj)/lib/libwebrtc-*.a)",
-            # OpenSSL (dynamic link via brew)
-            "-L<(brew_ssl)/lib",
-            "-lssl",
-            "-lcrypto",
+            # OpenSSL (static link via brew)
+            "<(brew_ssl)/lib/libssl.a",
+            "<(brew_ssl)/lib/libcrypto.a",
             # system
             "-lm",
             "-lpthread",

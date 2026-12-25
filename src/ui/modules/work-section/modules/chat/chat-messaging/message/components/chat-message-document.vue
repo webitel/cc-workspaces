@@ -12,8 +12,8 @@
       />
     </div>
     <div class="chat-message-document__info-wrapper">
-      <a class="chat-message-document__name typo-subtitle-2" :title="document.name">
-        {{ document.name }}
+      <a class="chat-message-document__name typo-subtitle-2" :title="documentName">
+        {{ documentName }}
       </a>
       <div class="chat-message-document__size typo-caption">
         {{ documentSize }}
@@ -23,8 +23,10 @@
 </template>
 
 <script>
+import { isSafeUrlScheme } from '@webitel/ui-sdk/scripts';
 import prettifyFileSize from '@webitel/ui-sdk/src/scripts/prettifyFileSize';
 
+import { stripBidiControls } from '../../../../../../../../app/scripts/stripBidiControls';
 import chatMessageFileMixin from '../../../mixins/chatMessageFileMixin.js';
 
 export default {
@@ -39,6 +41,9 @@ export default {
 		},
 	},
 	computed: {
+		documentName() {
+			return stripBidiControls(this.document?.name);
+		},
 		documentSize() {
 			if (!this.document) return '';
 			return prettifyFileSize(this.document.size);
@@ -46,10 +51,12 @@ export default {
 	},
 	methods: {
 		downloadDocument() {
+			if (!isSafeUrlScheme(this.document.url)) return;
 			const a = document.createElement('a');
 			a.href = this.document.url;
 			a.target = '_blank';
-			a.download = this.document.name;
+			a.rel = 'noopener noreferrer';
+			a.download = this.documentName;
 			a.click();
 		},
 	},

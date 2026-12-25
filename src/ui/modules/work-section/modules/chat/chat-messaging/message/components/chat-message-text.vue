@@ -17,9 +17,11 @@
 
 <script setup lang="ts">
 import Autolinker from 'autolinker';
+import dompurify from 'dompurify';
 import { computed } from 'vue';
 
 import { isWebUrl } from '../../../../../../../../app/scripts/isWebUrl';
+import { stripBidiControls } from '../../../../../../../../app/scripts/stripBidiControls';
 
 interface IChatMessageTextProps {
 	text: string;
@@ -36,8 +38,9 @@ const text = computed(() => {
 	if (!props.text) return '';
 	// ATTENTION: not all libs are suitable for this case, because we want to preserve "<" signs
 	// https://my.webitel.com/browse/DEV-2848
-	return Autolinker.link(props.text, {
+	const linked = Autolinker.link(stripBidiControls(props.text), {
 		newWindow: true,
+		decodePercentEncoding: false,
 		sanitizeHtml: true, // DONT FORGET TO SANITIZE, OR USE DOM PURIFY
 		className: 'chat-message-text__link',
 		replaceFn: (match) => {
@@ -46,6 +49,19 @@ const text = computed(() => {
 			// Autolinker blocks only javascript: and vbscript:
 			return isWebUrl(match.getAnchorHref());
 		},
+	});
+
+	return dompurify.sanitize(linked, {
+		ALLOWED_TAGS: [
+			'a',
+			'br',
+		],
+		ALLOWED_ATTR: [
+			'href',
+			'target',
+			'rel',
+			'class',
+		],
 	});
 });
 </script>
@@ -58,6 +74,8 @@ const text = computed(() => {
   :deep(.chat-message-text__link) {
     color: revert;
     text-decoration: revert;
+    unicode-bidi: isolate;
+    direction: ltr;
   }
 
   &--right {

@@ -141,7 +141,7 @@ function attachCoreHandlers(cli: Client, generation: number) {
 		const url = event.url.startsWith('https://')
 			? event.url
 			: `https://${event.url}`;
-		window.open(url, '_blank');
+		window.open(url, '_blank', 'noopener');
 	});
 }
 

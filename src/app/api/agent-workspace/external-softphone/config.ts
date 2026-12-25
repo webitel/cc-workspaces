@@ -1,12 +1,13 @@
 /**
  * How the external-softphone mode is chosen for a client generation:
- * - 'auto' (default, `enabled` absent): probe ws://127.0.0.1:<port> at client
+ * - 'auto' (`enabled: 'auto'`): probe ws://127.0.0.1:<port> at client
  *   creation — a running utility (packages/electron-softphone-companion)
  *   switches the browser to control-only mode, otherwise the web phone is
  *   used as usual;
  * - 'forced' (`enabled: true`): always external, never register a web device
  *   (the manager keeps probing for the utility with backoff);
- * - 'disabled' (`enabled: false`): never probe, always the web phone.
+ * - 'disabled' (default, `enabled` absent or `false`): never probe, always the
+ *   web phone.
  *
  * Configured via CONFIG.CLI.externalSoftphone (public/config.json or the
  * per-user phone settings merge in main.ts).
@@ -22,7 +23,7 @@ export const EXTERNAL_SOFTPHONE_DEFAULT_PORT = 10029;
 
 export function getExternalSoftphoneConfig(): ExternalSoftphoneConfig {
 	const fallback: ExternalSoftphoneConfig = {
-		mode: 'auto',
+		mode: 'disabled',
 		port: EXTERNAL_SOFTPHONE_DEFAULT_PORT,
 	};
 	try {
@@ -31,7 +32,7 @@ export function getExternalSoftphoneConfig(): ExternalSoftphoneConfig {
 		const parsedConfig = JSON.parse(configStr) as {
 			CLI?: {
 				externalSoftphone?: {
-					enabled?: boolean;
+					enabled?: boolean | 'auto';
 					port?: number;
 				};
 			};
@@ -40,9 +41,9 @@ export function getExternalSoftphoneConfig(): ExternalSoftphoneConfig {
 		const mode: ExternalSoftphoneMode =
 			externalSoftphone?.enabled === true
 				? 'forced'
-				: externalSoftphone?.enabled === false
-					? 'disabled'
-					: 'auto';
+				: externalSoftphone?.enabled === 'auto'
+					? 'auto'
+					: 'disabled';
 		return {
 			mode,
 			port: Number(externalSoftphone?.port) || EXTERNAL_SOFTPHONE_DEFAULT_PORT,

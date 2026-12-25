@@ -39,6 +39,7 @@
 
 <script>
 import { ComponentSize } from '@webitel/ui-sdk/enums';
+import dompurify from 'dompurify';
 import MarkdownIt from 'markdown-it';
 import { mapGetters } from 'vuex';
 
@@ -69,7 +70,14 @@ export default {
 			if (this.taskOnWorkspace.variables) {
 				return Object.keys(this.taskOnWorkspace?.variables).map((key) => ({
 					key,
-					value: md.render(this.taskOnWorkspace.variables[key]),
+					value: dompurify.sanitize(
+						md.render(this.taskOnWorkspace.variables[key]),
+						{
+							ADD_ATTR: [
+								'target',
+							],
+						},
+					),
 				}));
 			}
 			return [];

@@ -25,7 +25,8 @@ const props = defineProps<{
 	variables: Record<string, string>;
 }>();
 
-const md = new MarkdownIt();
+const md = new MarkdownIt().disable('image');
+md.validateLink = (url: string) => /^(https?|mailto|tel):/i.test(url.trim());
 
 const entries = computed(() => Object.entries(props.variables));
 

@@ -13,14 +13,14 @@
         :key="el.id+key.toString()"
       >
         <component
-          :is="processingComponent[el.view.component] || el.view.component"
+          :is="getFormComponent(el.view)"
           v-if="isFieldShown(formBody, el)"
           v-model="el.value"
           :label-props="{ hint: el.view.hint }"
           :attempt-id="task.attempt.id"
           :component-id="el.id"
           :size="el.view.component === 'form-file' ? size : null"
-          v-bind="el.view"
+          v-bind="pickViewProps(el.view)"
           @input="change({el, value: $event})"
           @call-table-action="sendTableAction"
         />
@@ -56,6 +56,10 @@ import {
 	clearHiddenFields,
 	isFieldShown,
 } from '../../../script/formDependencies';
+import {
+	getFormComponent,
+	pickViewProps,
+} from '../../../script/formViewSchema';
 import FormCaseStatusSelect from './components/processing-form-case-status-select.vue';
 import FormDatetimepicker from './components/processing-form-datetimepicker.vue';
 import FormFile from './components/processing-form-file/processing-form-file.vue';
@@ -99,13 +103,6 @@ export default {
 	},
 	data: () => ({
 		namespace: 'ui/infoSec/processing/form',
-		processingComponent: {
-			'wt-select': 'form-select',
-			'wt-input': 'form-input-text',
-			'wt-datetimepicker': 'form-datetimepicker',
-			'form-i-frame': 'form-i-frame',
-			'form-select-case-status': 'form-case-status-select',
-		},
 		hotkeyUnsubscribers: [],
 	}),
 	computed: {
@@ -126,6 +123,8 @@ export default {
 		},
 	},
 	methods: {
+		getFormComponent,
+		pickViewProps,
 		isFieldShown,
 		...mapActions({
 			sendForm(dispatch, payload) {
