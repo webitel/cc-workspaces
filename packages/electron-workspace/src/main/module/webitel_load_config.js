@@ -1,5 +1,6 @@
 const { app, BrowserWindow } = require('electron');
 const path = require('path');
+const { isolatedWebPreferences } = require('./isolated_web_preferences');
 
 class LoadConfig {
 	window = null;
@@ -14,11 +15,7 @@ class LoadConfig {
 			frame: true,
 			titleBarStyle: 'default',
 			icon: path.join(app.getAppPath(), 'img/app-icon.png'),
-			webPreferences: {
-				contextIsolation: false,
-				enableRemoteModule: true,
-				nodeIntegration: true,
-			},
+			webPreferences: isolatedWebPreferences('load-config'),
 		});
 
 		//this.window.webContents.openDevTools()

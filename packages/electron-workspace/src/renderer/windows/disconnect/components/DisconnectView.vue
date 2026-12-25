@@ -20,16 +20,17 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { getIpcRenderer } from '../../../shared/ipc';
+import { getDesktopBridge } from '../../../shared/bridge';
 import iconDisconnect from '../assets/disconnect-img.svg';
 
 const { t } = useI18n();
 
-const ipcRenderer = getIpcRenderer();
+const bridge = getDesktopBridge<{
+	reconnect: () => void;
+}>();
 
 function connect() {
-	ipcRenderer?.send('reload-page');
-	ipcRenderer?.send('hide-disconnect-popup');
+	bridge?.reconnect();
 }
 </script>
 
