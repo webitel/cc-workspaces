@@ -23,7 +23,8 @@ const getters = {
 
 		return getAllClientConversations(rootState)
 			.filter((chat) => chat.closedAt)
-			.filter((chat) => !unprocessedIds.has(chat.conversationId));
+			.filter((chat) => !unprocessedIds.has(chat.conversationId))
+			.sort((a, b) => b.closedAt - a.closedAt);
 	},
 };
 
