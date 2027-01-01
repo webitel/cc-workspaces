@@ -13,6 +13,7 @@
 </template>
 
 <script>
+import { isSafeUrlScheme } from '@webitel/ui-sdk/scripts';
 import { mapGetters } from 'vuex';
 
 export default {
@@ -25,7 +26,8 @@ export default {
 
 		knowledgeSource() {
 			const { variables } = this.taskOnWorkspace;
-			return variables?.knowledge_base;
+			const source = variables?.knowledge_base;
+			return isSafeUrlScheme(source) ? source : undefined;
 		},
 	},
 };

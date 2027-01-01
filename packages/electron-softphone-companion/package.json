@@ -25,6 +25,11 @@
 	"build": {
 		"asar": false,
 		"npmRebuild": false,
+		"electronFuses": {
+			"runAsNode": false,
+			"enableNodeOptionsEnvironmentVariable": false,
+			"enableNodeCliInspectArguments": false
+		},
 		"beforePack": "./build/ensureElectronSipPrebuild.js",
 		"files": [
 			"out/**/*",

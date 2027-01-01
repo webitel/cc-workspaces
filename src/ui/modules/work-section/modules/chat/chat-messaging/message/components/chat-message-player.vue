@@ -34,6 +34,7 @@
 import { type ChatMessageFile, useChatMessageFile } from '@webitel/ui-chats/ui';
 import { WtPlayer, WtVidstackPlayer } from '@webitel/ui-sdk/components';
 import { ComponentSize } from '@webitel/ui-sdk/enums';
+import { isSafeUrlScheme } from '@webitel/ui-sdk/scripts';
 import type { MediaSrc } from 'vidstack';
 import { computed } from 'vue';
 
@@ -54,13 +55,14 @@ const { media } = useChatMessageFile(props.file);
 
 // vidstack's MediaSrc unions require a specific MimeType literal for `type`;
 // the mime here is a dynamic server string, which vidstack accepts at runtime.
-const mediaSrcObject = computed(
-	() =>
-		({
-			src: media.value?.streamUrl || media.value?.url,
-			type: media.value?.mime,
-		}) as MediaSrc,
-);
+const mediaSrcObject = computed(() => {
+	const source = media.value?.streamUrl || media.value?.url;
+
+	return {
+		src: isSafeUrlScheme(source) ? source : undefined,
+		type: media.value?.mime,
+	} as MediaSrc;
+});
 
 const isVideo = computed(() => media.value?.mime?.includes('video'));
 

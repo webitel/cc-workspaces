@@ -84,7 +84,11 @@ export default {
 			return this.initialValue.replace(/<br\s*\/?>/gi, '\n');
 		},
 		content() {
-			return md.render(dompurify.sanitize(this.initialValue));
+			return dompurify.sanitize(md.render(this.initialValue), {
+				ADD_ATTR: [
+					'target',
+				],
+			});
 		},
 	},
 };

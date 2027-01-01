@@ -225,7 +225,7 @@ export default {
 			);
 		},
 		goToHistoryItem() {
-			window.open(this.historyIdLink, '_blank');
+			window.open(this.historyIdLink, '_blank', 'noopener');
 		},
 	},
 };

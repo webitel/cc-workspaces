@@ -6,7 +6,7 @@
     >{{ label }}
     </wt-label>
     <iframe
-      :src="initialValue"
+      :src="source"
       :style="{ height }"
       allowfullscreen
       class="processing-form-i-frame__iframe"
@@ -15,6 +15,8 @@
 </template>
 
 <script>
+import { isSafeUrlScheme } from '@webitel/ui-sdk/scripts';
+
 import ProcessingFormComponentMixin from '../../mixins/processingFormComponentMixin';
 
 export default {
@@ -26,6 +28,11 @@ export default {
 		height: {
 			type: String,
 			default: '100px',
+		},
+	},
+	computed: {
+		source() {
+			return isSafeUrlScheme(this.initialValue) ? this.initialValue : undefined;
 		},
 	},
 };

@@ -46,5 +46,7 @@ exports.default = async function ensureElectronSipPrebuild(context) {
 		);
 	}
 
+	require('../../electron-sip/verifyPrebuild')(tag);
+
 	console.log(`[electron-sip] prebuild OK for ${tag}`);
 };

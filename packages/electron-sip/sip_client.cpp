@@ -20,9 +20,11 @@ namespace SIP {
             endpoint = std::make_unique<SipEndpoint>();
             endpoint->libCreate();
             pj::EpConfig ep_cfg;
-            ep_cfg.logConfig.level = 5;
+            const bool debug = info.Length() > 0 && info[0].IsObject()
+                && info[0].As<Napi::Object>().Get("debug").ToBoolean().Value();
+            ep_cfg.logConfig.level = debug ? 5 : 1;
+            ep_cfg.logConfig.consoleLevel = debug ? 5 : 1;
             ep_cfg.uaConfig.maxCalls = 5;
-            ep_cfg.uaConfig.nameserver.push_back("8.8.8.8"); // define
             // Transport
             pj::TransportConfig tcfg;
             endpoint->transportCreate(PJSIP_TRANSPORT_UDP, tcfg); //Account config ?

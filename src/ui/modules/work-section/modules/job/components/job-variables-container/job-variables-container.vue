@@ -7,6 +7,7 @@
 
 <script>
 import deepCopy from 'deep-copy';
+import dompurify from 'dompurify';
 import MarkdownIt from 'markdown-it';
 
 import patchMDRender from '../../../../../info-section/modules/client-info/components/client-info-markdown/scripts/patchMDRender';
@@ -35,7 +36,11 @@ export default {
 					res += md.render(`**${name}:** ${variablesCopy[name]}`);
 				});
 			}
-			return res;
+			return dompurify.sanitize(res, {
+				ADD_ATTR: [
+					'target',
+				],
+			});
 		},
 	},
 };

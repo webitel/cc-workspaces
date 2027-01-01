@@ -15,6 +15,8 @@ import {
 } from '@webitel/api-services/api/transformers';
 import get from 'lodash/get';
 
+import { assertRelativeApiPath } from '../../../../../../script/assertRelativeApiPath';
+
 const instance = getDefaultInstance();
 
 const regExpCustomDisplay = /\{([^}]+)\}/g;
@@ -82,6 +84,7 @@ const getObjectRecordsLookup = async ({
 		addQueryParamsToUrl(filters),
 	]);
 	try {
+		assertRelativeApiPath(path);
 		const response = await instance.get(url);
 		const { data, items, next } = applyTransform(response.data, [
 			merge(getDefaultGetListResponse()),

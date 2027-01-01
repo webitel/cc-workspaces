@@ -61,3 +61,41 @@ describe('ChatMessageDocument component', () => {
 		expect(link.download).toBe(file.name);
 	});
 });
+
+describe('ChatMessageDocument download url', () => {
+	beforeEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	it('does not download a data url', () => {
+		const wrapper = shallowMount(ChatMessageDocument, {
+			props: {
+				file: {
+					url: 'data:text/html,hello',
+					name: 'jest',
+				},
+				type: 'file/pdf',
+			},
+		});
+		const createElement = vi.spyOn(document, 'createElement');
+
+		wrapper.vm.downloadDocument();
+
+		expect(createElement).not.toHaveBeenCalled();
+	});
+
+	it('shows the file name without direction controls', () => {
+		const wrapper = shallowMount(ChatMessageDocument, {
+			props: {
+				file: {
+					url: 'https://example.test/file',
+					name: 'report\u202Efdp.txt',
+				},
+				type: 'file/pdf',
+			},
+		});
+
+		expect(wrapper.text()).toContain('reportfdp.txt');
+		expect(wrapper.text()).not.toContain('\u202E');
+	});
+});

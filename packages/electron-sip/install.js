@@ -7,6 +7,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const verifyPrebuild = require('./verifyPrebuild');
 
 const PLATFORM_TAG = `${process.platform}-${process.arch}`;
 const PREBUILD_DIR = path.join(__dirname, 'prebuilds', PLATFORM_TAG);
@@ -17,6 +18,7 @@ function hasPrebuild() {
 }
 
 if (hasPrebuild()) {
+	verifyPrebuild(PLATFORM_TAG);
 	console.log(`[electron-sip] using prebuild for ${PLATFORM_TAG}`);
 	process.exit(0);
 }
