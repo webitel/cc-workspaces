@@ -1,4 +1,4 @@
-import { eventBus } from '@webitel/ui-sdk/scripts';
+import { eventBus, onRemoteLogout } from '@webitel/ui-sdk/scripts';
 import isElectron from 'is-electron';
 import {
 	markRaw,
@@ -48,6 +48,7 @@ let clientInitPromise: Promise<Client> | null = null;
 let reconnectAttemptCount = 0;
 let reconnectTimerId: number | null = null;
 let clientGenerationCount = 0;
+let isSessionClosed = false;
 
 const listeners: { [K in keyof EventMap]: EventMap[K][] } = {
 	[WebSocketClientEvent.AfterAuth]: [],
@@ -298,8 +299,25 @@ async function destroyClient() {
 	}
 }
 
+async function closeClientSession() {
+	isSessionClosed = true;
+	if (reconnectTimerId) {
+		window.clearTimeout(reconnectTimerId);
+		reconnectTimerId = null;
+	}
+	useExternalSoftphone().stop();
+	await destroyClient();
+	state.value = WebSocketConnectionState.Disconnected;
+}
+
+onRemoteLogout(closeClientSession);
+
 function scheduleReconnect() {
-	if (reconnectTimerId || reconnectAttemptCount >= MAX_RECONNECT_ATTEMPTS)
+	if (
+		isSessionClosed ||
+		reconnectTimerId ||
+		reconnectAttemptCount >= MAX_RECONNECT_ATTEMPTS
+	)
 		return;
 
 	const delay = Math.min(
@@ -320,7 +338,8 @@ function scheduleReconnect() {
 }
 
 async function handleDisconnect() {
-	if (state.value === WebSocketConnectionState.Reconnecting) return;
+	if (isSessionClosed || state.value === WebSocketConnectionState.Reconnecting)
+		return;
 
 	state.value = WebSocketConnectionState.Reconnecting;
 	await destroyClient();
@@ -332,6 +351,8 @@ async function getCliInstance({
 }: {
 	forceReconnect?: boolean;
 } = {}): Promise<Client> {
+	if (isSessionClosed) throw new Error('Session is closed');
+
 	if (
 		!forceReconnect &&
 		client.value &&
@@ -350,9 +371,14 @@ async function getCliInstance({
 		try {
 			const cli = await createClient();
 			client.value = cli;
+			if (isSessionClosed) {
+				await destroyClient();
+				throw new Error('Session is closed');
+			}
 			state.value = WebSocketConnectionState.Connected;
 			return cli;
 		} finally {
+			if (isSessionClosed) useExternalSoftphone().stop();
 			clientInitPromise = null;
 		}
 	})();
