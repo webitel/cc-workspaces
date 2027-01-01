@@ -64,6 +64,13 @@ ELECTRON_USE_VUE_CALL_UI=1
 }
 ```
 
+`insecure` (optional, off by default): `"insecure": true` turns TLS certificate
+verification off for every host the app connects to. Only the boolean `true`
+enables it; any other value, including `"true"` in quotes, is ignored. Use it as a
+temporary measure until the server certificate or its CA is added to the OS trust
+store, then remove the field. If you edit `config.json` by hand, quit the app
+first; the value is read on start.
+
 ### Local env example
 ```
 WEBITEL_WORKSPACE_URL=https://your-real-domain.example/workspace/
