@@ -16,6 +16,10 @@ function isExternalUrl(value) {
 	}
 }
 
+function isWebUrl(value) {
+	return /^https?:/i.test(value);
+}
+
 const SETTINGS_PATH = '/settings';
 
 function isSameOriginSettingsUrl(value, workspaceUrl) {
@@ -43,6 +47,7 @@ function isSameOrigin(value, baseUrl) {
 
 module.exports = {
 	isExternalUrl,
+	isWebUrl,
 	isSameOriginSettingsUrl,
 	isSameOrigin,
 };

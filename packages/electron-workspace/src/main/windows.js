@@ -158,8 +158,8 @@ class WebitelWindows {
 
 	restartWorkspace(ob) {
 		if (isAlive(this.workspace.window)) {
-			this.workspace.window
-				.loadURL(ob.URL)
+			this.workspace
+				.loadServer(ob.URL)
 				.then(() => {
 					this.loadConfig.hide();
 					this.config.writeConfig();
