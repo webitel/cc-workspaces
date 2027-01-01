@@ -75,6 +75,7 @@ const actions = {
 			const text = i18n.global.t('notification.chatEnded', {
 				name: displayChatName(chat),
 			});
+			const { conversationId } = chat;
 
 			eventBus.$emit('notification', {
 				type: 'info',
@@ -83,6 +84,14 @@ const actions = {
 					context.rootGetters[
 						'features/notifications/PUSH_NOTIFICATION_TIMEOUT'
 					],
+				onClick: () =>
+					context.dispatch(
+						'features/chat/OPEN_CHAT_BY_CONVERSATION_ID',
+						conversationId,
+						{
+							root: true,
+						},
+					),
 			});
 		}
 

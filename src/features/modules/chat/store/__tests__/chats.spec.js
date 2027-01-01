@@ -303,6 +303,91 @@ describe('features/chat store: actions', () => {
 		);
 	});
 
+	describe('OPEN_CHAT_BY_CONVERSATION_ID', () => {
+		const createRootState = ({ unprocessed = [], clientChats = [] }) => ({
+			client: {
+				state: 'connected',
+				getClientSync: () => ({
+					allConversations: () => clientChats,
+				}),
+			},
+			features: {
+				chat: {
+					closed: {
+						unprocessed: {
+							chatsList: unprocessed,
+						},
+					},
+				},
+			},
+		});
+
+		it('opens a chat the client still holds through OPEN_CHAT', async () => {
+			const clientChat = {
+				conversationId: 'conv-1',
+				closedAt: 100,
+			};
+
+			await chatModule.actions.OPEN_CHAT_BY_CONVERSATION_ID(
+				{
+					...context,
+					rootState: createRootState({
+						clientChats: [
+							clientChat,
+						],
+					}),
+				},
+				'conv-1',
+			);
+
+			expect(context.dispatch).toHaveBeenCalledWith('OPEN_CHAT', clientChat);
+		});
+
+		it('opens a chat from the unprocessed list like the queue does', async () => {
+			const unprocessedChat = {
+				id: 'conv-1',
+			};
+
+			await chatModule.actions.OPEN_CHAT_BY_CONVERSATION_ID(
+				{
+					...context,
+					rootState: createRootState({
+						unprocessed: [
+							unprocessedChat,
+						],
+						clientChats: [
+							{
+								conversationId: 'conv-1',
+							},
+						],
+					}),
+				},
+				'conv-1',
+			);
+
+			expect(context.dispatch).toHaveBeenCalledTimes(1);
+			expect(context.dispatch).toHaveBeenCalledWith(
+				'features/chat/closed/OPEN_CLOSED_CHAT',
+				unprocessedChat,
+				{
+					root: true,
+				},
+			);
+		});
+
+		it('does nothing when the chat is gone', async () => {
+			await chatModule.actions.OPEN_CHAT_BY_CONVERSATION_ID(
+				{
+					...context,
+					rootState: createRootState({}),
+				},
+				'conv-1',
+			);
+
+			expect(context.dispatch).not.toHaveBeenCalled();
+		});
+	});
+
 	it('SET_WORKSPACE dispatches global SET_WORKSPACE_STATE action', () => {
 		chatModule.actions.SET_WORKSPACE(context, chatOnWorkspace);
 		expect(context.dispatch).toHaveBeenCalledWith(
